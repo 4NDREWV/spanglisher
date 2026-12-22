@@ -1,0 +1,106 @@
+# Tests every change. On main, also builds the image natively for both processors, tries it out and publishes it.
+name: image
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: image-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  IMAGE: ghcr.io/4ndrewv/spanglisher
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: pyproject.toml
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg
+      - run: pip install -e ".[dev]" https://github.com/explosion/spacy-models/releases/download/es_core_news_sm-3.8.0/es_core_news_sm-3.8.0-py3-none-any.whl
+      - run: npm ci --no-audit --no-fund && npm test && npm run build
+        working-directory: web
+      - run: ruff check .
+      # Tests that need the dictionary are skipped here: it is a 120 MB download.
+      - run: python -m pytest -q
+
+  build:
+    if: github.event_name != 'pull_request'
+    needs: test
+    strategy:
+      matrix:
+        include:
+          - { arch: amd64, runner: ubuntu-24.04 }
+          - { arch: arm64, runner: ubuntu-24.04-arm }
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          load: true
+          provenance: false
+          tags: ${{ env.IMAGE }}:${{ github.sha }}-${{ matrix.arch }}
+          labels: |
+            org.opencontainers.image.source=https://github.com/${{ github.repository }}
+            org.opencontainers.image.revision=${{ github.sha }}
+          cache-from: type=gha,scope=${{ matrix.arch }}
+          cache-to: type=gha,scope=${{ matrix.arch }},mode=max
+      - name: Try the image
+        run: |
+          image="$IMAGE:${{ github.sha }}-${{ matrix.arch }}"
+          docker run --rm --entrypoint codex "$image" --version
+          docker run --rm --entrypoint ffprobe "$image" -version | head -n 1
+          docker run --rm --entrypoint python "$image" -c "import spacy; print([t.lemma_ for t in spacy.load('es_core_news_sm')('Vendrán mañana')])"
+          # A user other than 1000 must be able to use a new data volume.
+          docker run -d --name app --user 1234:1234 -v data:/data -p 8080:8080 "$image"
+          for _ in $(seq 30); do
+            if curl -fsS http://127.0.0.1:8080/api/health; then ok=1; break; fi
+            sleep 1
+          done
+          docker logs app
+          test "${ok:-}" = 1
+          curl -fsS http://127.0.0.1:8080/ | grep -q Spanglisher
+          docker exec app sh -c 'touch /data/probe && ls -la /data'
+          docker rm -f app
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - run: docker push "$IMAGE:${{ github.sha }}-${{ matrix.arch }}"
+
+  publish:
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      packages: write
+    steps:
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - run: |
+          docker buildx imagetools create -t "$IMAGE:latest" -t "$IMAGE:${{ github.sha }}" \
+            "$IMAGE:${{ github.sha }}-amd64" "$IMAGE:${{ github.sha }}-arm64"
