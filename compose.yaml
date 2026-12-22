@@ -1,0 +1,63 @@
+# The one required setting is MEDIA_DIR, in an .env file beside this one; .env.example lists the rest.
+# Jellyfin is connected on the web page, under Settings.
+services:
+  glosser:
+    build:
+      # Built from the repository. GLOSSER_SOURCE=. builds a local checkout instead.
+      context: "${GLOSSER_SOURCE:-https://github.com/4NDREWV/spanglisher.git#main}"
+      args:
+        # 1 adds the Claude Code CLI, as a second choice next to Codex.
+        WITH_CLAUDE: ${WITH_CLAUDE:-0}
+        # The owner of the data volume.
+        PUID: ${PUID:-1000}
+        PGID: ${PGID:-1000}
+    image: glosser:latest
+    container_name: glosser
+    # The user and group that may write to your media folder: the glossed subtitle is saved beside its video.
+    # Set them before the first start, because the data volume keeps the owner it was created with.
+    user: "${PUID:-1000}:${PGID:-1000}"
+    network_mode: 'host'
+    environment:
+      TZ: ${TZ:-UTC}
+      # Optional: a connection made on the web page wins over these.
+      JELLYFIN_URL: ${JELLYFIN_URL:-http://localhost:8096}
+      JELLYFIN_API_KEY: ${JELLYFIN_API_KEY:-}
+      JELLYFIN_USER: ${JELLYFIN_USER:-}
+      GLOSSER_MEDIA: /media
+      # Where Jellyfin's files are under /media is found by itself; this is for when that fails.
+      GLOSSER_PATH_MAP: "${JELLYFIN_MEDIA_PATH:-/media}=/media"
+      GLOSSER_PROVIDER: ${GLOSSER_PROVIDER:-auto}
+      GLOSSER_CODEX_MODEL: ${GLOSSER_CODEX_MODEL:-}
+      GLOSSER_CODEX_EFFORT: ${GLOSSER_CODEX_EFFORT:-}
+      GLOSSER_CODEX_PARALLEL: ${GLOSSER_CODEX_PARALLEL:-}
+      GLOSSER_CLAUDE_MODEL: ${GLOSSER_CLAUDE_MODEL:-}
+      GLOSSER_CLAUDE_EFFORT: ${GLOSSER_CLAUDE_EFFORT:-}
+      GLOSSER_CLAUDE_PARALLEL: ${GLOSSER_CLAUDE_PARALLEL:-}
+      GLOSSER_HOSTS: ${GLOSSER_HOSTS:-}
+    volumes:
+      # Logins, settings, what you have learned, and the dictionary.
+      - glosser-data:/data
+      # Writable: the glossed subtitle is saved beside its video.
+      - type: bind
+        source: "${MEDIA_DIR:?Set MEDIA_DIR in .env to the folder with your shows}"
+        target: /media
+    extra_hosts:
+      - 'host.docker.internal:host-gateway'
+    # On hosts with SELinux, such as Fedora. This avoids relabeling the whole media library, which a :z
+    # mount would do.
+    security_opt:
+      - label=disable
+    # The network is the host's, so the port is set here instead of under "ports".
+    command: ["serve", "--host", "0.0.0.0", "--port", "${GLOSSER_PORT:-8080}"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:${GLOSSER_PORT:-8080}/api/health', timeout=4)"]
+      interval: 60s
+      timeout: 5s
+      start_period: 20s
+    # Keeps a runaway analysis from starving the host; analysis runs in a short-lived child process.
+    mem_limit: ${GLOSSER_MEM_LIMIT:-1200m}
+    restart: 'unless-stopped'
+
+volumes:
+  glosser-data:
+    name: glosser-data

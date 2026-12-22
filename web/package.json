@@ -1,0 +1,16 @@
+{
+  "name": "glosser-web",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "tsc --noEmit && node build.mjs",
+    "test": "node --test \"test/*.test.ts\"",
+    "mock": "node mock.mjs",
+    "e2e": "node e2e.mjs"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2",
+    "playwright-core": "1.66.1",
+    "typescript": "5.9.3"
+  }
+}
