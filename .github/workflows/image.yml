@@ -31,8 +31,9 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg
       - run: pip install -e ".[dev]" https://github.com/explosion/spacy-models/releases/download/es_core_news_sm-3.8.0/es_core_news_sm-3.8.0-py3-none-any.whl
+      - name: Put ffmpeg on the path
+        run: python -c "import os; from static_ffmpeg import run; print(os.path.dirname(run.get_or_fetch_platform_executables_else_raise()[0]))" >> "$GITHUB_PATH"
       - run: npm ci --no-audit --no-fund && npm test && npm run build
         working-directory: web
       - run: ruff check .
@@ -43,6 +44,7 @@ jobs:
     if: github.event_name != 'pull_request'
     needs: test
     strategy:
+      fail-fast: false
       matrix:
         include:
           - { arch: amd64, runner: ubuntu-24.04 }
@@ -88,7 +90,14 @@ jobs:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
-      - run: docker push "$IMAGE:${{ github.sha }}-${{ matrix.arch }}"
+      - name: Publish this processor's image
+        run: |
+          # The registry sometimes answers "unknown blob"; layers that did arrive are not sent again.
+          for wait in 10 30 60 0; do
+            docker push "$IMAGE:${{ github.sha }}-${{ matrix.arch }}" && exit 0
+            sleep "$wait"
+          done
+          exit 1
 
   publish:
     needs: build
