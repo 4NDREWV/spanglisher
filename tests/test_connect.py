@@ -12,10 +12,10 @@ import pytest
 from fastapi import FastAPI, Response
 from fastapi.testclient import TestClient
 
-from glosser import cli, connection
-from glosser.config import Config, parse_path_map
-from glosser.jellyfin import JellyfinClient, JellyfinUnreachable, check_url
-from glosser.library import NOT_UNDER_MEDIA, JellyfinLibrary, jellyfin_folder
+from spanglisher import cli, connection
+from spanglisher.config import Config, parse_path_map
+from spanglisher.jellyfin import JellyfinClient, JellyfinUnreachable, check_url
+from spanglisher.library import NOT_UNDER_MEDIA, JellyfinLibrary, jellyfin_folder
 from tests.fake_jellyfin import FakeJellyfin, make_item, serve
 from tests.test_service import FakeRunner, analyze, listing, make_app, touch, wait_for
 
@@ -111,7 +111,7 @@ def test_pairing_ends_with_an_api_key_of_our_own(client, jf, url, tmp_path, medi
     assert (found["source"], found["url"], found["user"], found["users"]) == ("web", url, "ana", ["ana", "luis"])
     assert found["media"] == {"ok": True, "detail": None} and found["configured"] is True
     (key,) = jf.keys
-    assert key["AppName"] == "Glosser" and jf.tokens == {}  # the pairing session has ended
+    assert key["AppName"] == "Spanglisher" and jf.tokens == {}  # the pairing session has ended
     assert saved(tmp_path) == {"url": url, "api_key": key["AccessToken"], "user": "ana"}
     assert (tmp_path / "data" / "jellyfin.json").stat().st_mode & 0o777 == 0o600
 

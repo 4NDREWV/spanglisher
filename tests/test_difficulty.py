@@ -1,6 +1,6 @@
 import pytest
 
-from glosser.difficulty import (
+from spanglisher.difficulty import (
     FORM_HARD,
     SHIFT_LIMIT,
     form_difficulty,
@@ -9,7 +9,7 @@ from glosser.difficulty import (
     word_difficulty,
     z_effective,
 )
-from glosser.models import Morph
+from spanglisher.models import Morph
 
 
 def fin(mood, tense=None, person=3, number="Sing"):

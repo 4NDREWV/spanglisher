@@ -1,18 +1,17 @@
 # The one required setting is MEDIA_DIR, in an .env file beside this one; .env.example lists the rest.
 # Jellyfin is connected on the web page, under Settings.
 services:
-  glosser:
+  spanglisher:
+    # Published for x86-64 and ARM64 by GitHub, so nothing is built here.
+    image: ghcr.io/4ndrewv/spanglisher:latest
+    # Only used by `docker compose up -d --build`: to add Claude, or to run your own changes.
     build:
-      # Built from the repository. GLOSSER_SOURCE=. builds a local checkout instead.
-      context: "${GLOSSER_SOURCE:-https://github.com/4NDREWV/spanglisher.git#main}"
+      # The repository. SPANGLISHER_SOURCE=. builds a local checkout instead.
+      context: "${SPANGLISHER_SOURCE:-https://github.com/4NDREWV/spanglisher.git#main}"
       args:
         # 1 adds the Claude Code CLI, as a second choice next to Codex.
         WITH_CLAUDE: ${WITH_CLAUDE:-0}
-        # The owner of the data volume.
-        PUID: ${PUID:-1000}
-        PGID: ${PGID:-1000}
-    image: glosser:latest
-    container_name: glosser
+    container_name: spanglisher
     # The user and group that may write to your media folder: the glossed subtitle is saved beside its video.
     # Set them before the first start, because the data volume keeps the owner it was created with.
     user: "${PUID:-1000}:${PGID:-1000}"
@@ -23,20 +22,20 @@ services:
       JELLYFIN_URL: ${JELLYFIN_URL:-http://localhost:8096}
       JELLYFIN_API_KEY: ${JELLYFIN_API_KEY:-}
       JELLYFIN_USER: ${JELLYFIN_USER:-}
-      GLOSSER_MEDIA: /media
+      SPANGLISHER_MEDIA: /media
       # Where Jellyfin's files are under /media is found by itself; this is for when that fails.
-      GLOSSER_PATH_MAP: "${JELLYFIN_MEDIA_PATH:-/media}=/media"
-      GLOSSER_PROVIDER: ${GLOSSER_PROVIDER:-auto}
-      GLOSSER_CODEX_MODEL: ${GLOSSER_CODEX_MODEL:-}
-      GLOSSER_CODEX_EFFORT: ${GLOSSER_CODEX_EFFORT:-}
-      GLOSSER_CODEX_PARALLEL: ${GLOSSER_CODEX_PARALLEL:-}
-      GLOSSER_CLAUDE_MODEL: ${GLOSSER_CLAUDE_MODEL:-}
-      GLOSSER_CLAUDE_EFFORT: ${GLOSSER_CLAUDE_EFFORT:-}
-      GLOSSER_CLAUDE_PARALLEL: ${GLOSSER_CLAUDE_PARALLEL:-}
-      GLOSSER_HOSTS: ${GLOSSER_HOSTS:-}
+      SPANGLISHER_PATH_MAP: "${JELLYFIN_MEDIA_PATH:-/media}=/media"
+      SPANGLISHER_PROVIDER: ${SPANGLISHER_PROVIDER:-auto}
+      SPANGLISHER_CODEX_MODEL: ${SPANGLISHER_CODEX_MODEL:-}
+      SPANGLISHER_CODEX_EFFORT: ${SPANGLISHER_CODEX_EFFORT:-}
+      SPANGLISHER_CODEX_PARALLEL: ${SPANGLISHER_CODEX_PARALLEL:-}
+      SPANGLISHER_CLAUDE_MODEL: ${SPANGLISHER_CLAUDE_MODEL:-}
+      SPANGLISHER_CLAUDE_EFFORT: ${SPANGLISHER_CLAUDE_EFFORT:-}
+      SPANGLISHER_CLAUDE_PARALLEL: ${SPANGLISHER_CLAUDE_PARALLEL:-}
+      SPANGLISHER_HOSTS: ${SPANGLISHER_HOSTS:-}
     volumes:
       # Logins, settings, what you have learned, and the dictionary.
-      - glosser-data:/data
+      - spanglisher-data:/data
       # Writable: the glossed subtitle is saved beside its video.
       - type: bind
         source: "${MEDIA_DIR:?Set MEDIA_DIR in .env to the folder with your shows}"
@@ -48,16 +47,16 @@ services:
     security_opt:
       - label=disable
     # The network is the host's, so the port is set here instead of under "ports".
-    command: ["serve", "--host", "0.0.0.0", "--port", "${GLOSSER_PORT:-8080}"]
+    command: ["serve", "--host", "0.0.0.0", "--port", "${SPANGLISHER_PORT:-8080}"]
     healthcheck:
-      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:${GLOSSER_PORT:-8080}/api/health', timeout=4)"]
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:${SPANGLISHER_PORT:-8080}/api/health', timeout=4)"]
       interval: 60s
       timeout: 5s
       start_period: 20s
     # Keeps a runaway analysis from starving the host; analysis runs in a short-lived child process.
-    mem_limit: ${GLOSSER_MEM_LIMIT:-1200m}
+    mem_limit: ${SPANGLISHER_MEM_LIMIT:-1200m}
     restart: 'unless-stopped'
 
 volumes:
-  glosser-data:
-    name: glosser-data
+  spanglisher-data:
+    name: spanglisher-data

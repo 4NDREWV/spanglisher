@@ -14,12 +14,12 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
-from glosser import lexicon_build
-from glosser.config import Config
-from glosser.jobs import LexiconBuilder
-from glosser.learner import LEVEL_RANKS
-from glosser.lexicon import Lexicon
-from glosser.service import create_app
+from spanglisher import lexicon_build
+from spanglisher.config import Config
+from spanglisher.jobs import LexiconBuilder
+from spanglisher.learner import LEVEL_RANKS
+from spanglisher.lexicon import Lexicon
+from spanglisher.service import create_app
 from tests.test_lexicon import ENTRIES, FREQ
 from tests.test_llm import _running
 from tests.test_service import FakeRunner, engine, listing, touch, wait_for
@@ -41,7 +41,7 @@ def fake_download(url: str, dest: Path, progress) -> Path:
 CHILD = """
 import os, signal, sys, time
 from pathlib import Path
-from glosser import lexicon_build
+from spanglisher import lexicon_build
 from tests.test_lexicon_auto import fake_download
 lexicon_build._download = fake_download
 folder = Path(sys.argv[1]).parent
@@ -49,7 +49,7 @@ def wait_for_go():
     while not (folder / "go").exists():
         time.sleep(0.02)
 {before}
-from glosser.cli import main
+from spanglisher.cli import main
 sys.exit(main(["_build-lexicon", sys.argv[1]]))
 """
 
@@ -70,7 +70,7 @@ def quiet_downloads(monkeypatch):
 
 def test_a_missing_dictionary_is_built_and_the_downloads_deleted(tmp_path, quiet_downloads):
     out = tmp_path / "lexicon.sqlite"
-    lexicon_build.build(out, progress=lambda _: None)  # `glosser build-lexicon` keeps them
+    lexicon_build.build(out, progress=lambda _: None)  # `spanglisher build-lexicon` keeps them
     assert all((tmp_path / name).exists() for name in DOWNLOADS)
     out.unlink()
     lexicon_build.build_if_missing(out, progress=lambda _: None)

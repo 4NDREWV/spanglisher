@@ -5,10 +5,10 @@ import random
 import pytest
 from helpers_learner import Clock, StubLexicon, build_bundle, make_learner, zipf_for
 
-from glosser.decide import choose_glosses
-from glosser.learner import sigmoid
-from glosser.models import Morph
-from glosser.quiz import (
+from spanglisher.decide import choose_glosses
+from spanglisher.learner import sigmoid
+from spanglisher.models import Morph
+from spanglisher.quiz import (
     QuizNotFound,
     build_placement,
     build_quiz,
@@ -21,7 +21,7 @@ from glosser.quiz import (
 def fixed_quiz_ids(monkeypatch):
     """The quiz id seeds every random choice, so fixed ids make these tests repeatable."""
     ids = itertools.count()
-    monkeypatch.setattr("glosser.quiz.secrets.token_hex", lambda n=8: f"quiz-{next(ids)}")
+    monkeypatch.setattr("spanglisher.quiz.secrets.token_hex", lambda n=8: f"quiz-{next(ids)}")
 
 PUBLIC = {"item_id", "format", "word", "sentence", "highlight", "choices"}
 HARD = {
@@ -121,7 +121,7 @@ def test_distractors_are_never_synonyms_or_another_meaning(setup):
 
 
 def test_infinitive_answers_get_infinitive_distractors():
-    from glosser.quiz import _wrong_glosses
+    from spanglisher.quiz import _wrong_glosses
 
     lexicon = StubLexicon()
     glosses = ["originate", "appease", "persist", "to nail", "to send", "to buy"]
@@ -317,7 +317,7 @@ def test_placement_moves_theta_toward_the_real_one(setup):
 
 
 def test_placement_words_are_clear_ones():
-    from glosser.quiz import _placement_gloss
+    from spanglisher.quiz import _placement_gloss
 
     lexicon = StubLexicon()
     lexicon.entries = {

@@ -72,15 +72,15 @@ You need Docker with Compose, Jellyfin, and videos with Spanish **text** subtitl
    TZ=Europe/Madrid
    ```
 
-3. Build and start it:
+3. Start it:
 
    ```sh
-   docker compose up -d --build
+   docker compose up -d
    ```
 
 4. Open `http://<server>:8080` on your phone. It asks for your level, connects to Jellyfin and signs in to ChatGPT.
 
-The first start also builds the dictionary, which takes a few minutes. Details: [Install](docs/INSTALL.md).
+The first start builds the dictionary, which takes a few minutes. Details: [Install](docs/INSTALL.md).
 
 ## How it works
 
@@ -107,12 +107,11 @@ subtitles of later episodes without another LLM call. More in [Architecture](doc
 - **Glosses can be wrong.** They are machine-made. Tap a word to see its dictionary senses.
 - **Not supported:** image subtitles (PGS, VobSub), languages other than Spanish, and more than one learner.
 
-The app, its container and its command are called `glosser`.
-
 ## Credits
 
 - Dictionary: [Wiktionary](https://en.wiktionary.org) through [kaikki.org](https://kaikki.org), CC BY-SA. It is
   downloaded on your server and is not part of this repository.
 - Word frequency: [FrequencyWords](https://github.com/hermitdave/FrequencyWords), from OpenSubtitles, CC BY-SA 4.0.
-- Language model: [spaCy](https://spacy.io) `es_core_news_sm`.
+- Language model: [spaCy](https://spacy.io) `es_core_news_sm`, GPL 3.0. The image also contains FFmpeg and the
+  Codex CLI, each under its own license.
 - Test subtitles: *Sintel* and *Tears of Steel*, Blender Foundation, CC BY 3.0.

@@ -8,8 +8,8 @@ from pathlib import Path
 
 import pytest
 
-from glosser.jobs import retry_after_seconds
-from glosser.llm import (
+from spanglisher.jobs import retry_after_seconds
+from spanglisher.llm import (
     CLAUDE_LOGIN_COMMAND,
     ClaudeProvider,
     LLMBadOutput,
@@ -20,7 +20,7 @@ from glosser.llm import (
     LLMTransient,
     _claude_reset_hint,
 )
-from glosser.prompts import WINDOW_SCHEMA
+from spanglisher.prompts import WINDOW_SCHEMA
 from tests.test_llm import PROMPT, _running
 
 FAKE = Path(__file__).with_name("fake_claude.py")
@@ -45,8 +45,8 @@ class Fake:
 
 @pytest.fixture
 def fake(tmp_path, monkeypatch) -> Fake:
-    for name in ("FAKE_CLAUDE_MODE", "FAKE_CLAUDE_AUTH", "GLOSSER_CLAUDE_MODEL", "GLOSSER_CLAUDE_EFFORT",
-                 "GLOSSER_CLAUDE_PARALLEL"):
+    for name in ("FAKE_CLAUDE_MODE", "FAKE_CLAUDE_AUTH", "SPANGLISHER_CLAUDE_MODEL", "SPANGLISHER_CLAUDE_EFFORT",
+                 "SPANGLISHER_CLAUDE_PARALLEL"):
         monkeypatch.delenv(name, raising=False)
     state = Fake(tmp_path)
     monkeypatch.setenv("FAKE_CLAUDE_LOG", str(state.log))
@@ -79,16 +79,16 @@ def test_runs_claude_without_tools_in_an_empty_directory(fake, monkeypatch):
 
 def test_model_effort_and_parallel_come_from_the_environment(fake, monkeypatch):
     assert fake.provider().parallel == 2  # fewer than Codex: the processes are larger
-    monkeypatch.setenv("GLOSSER_CLAUDE_MODEL", "opus")
-    monkeypatch.setenv("GLOSSER_CLAUDE_EFFORT", "high")
-    monkeypatch.setenv("GLOSSER_CLAUDE_PARALLEL", "8")
+    monkeypatch.setenv("SPANGLISHER_CLAUDE_MODEL", "opus")
+    monkeypatch.setenv("SPANGLISHER_CLAUDE_EFFORT", "high")
+    monkeypatch.setenv("SPANGLISHER_CLAUDE_PARALLEL", "8")
     provider = fake.provider()
     provider.complete(PROMPT, WINDOW_SCHEMA)
     argv = fake.runs()[0]["argv"]
     assert (argv[argv.index("--model") + 1], argv[argv.index("--effort") + 1]) == ("opus", "high")
     assert provider.parallel == 8
-    monkeypatch.setenv("GLOSSER_CLAUDE_PARALLEL", "9")
-    with pytest.raises(ValueError, match="GLOSSER_CLAUDE_PARALLEL"):
+    monkeypatch.setenv("SPANGLISHER_CLAUDE_PARALLEL", "9")
+    with pytest.raises(ValueError, match="SPANGLISHER_CLAUDE_PARALLEL"):
         fake.provider()
 
 
@@ -103,7 +103,7 @@ def test_logged_out_names_the_command_to_run(fake, monkeypatch):
     ok, reason = fake.provider().available()
     assert not ok and reason == (
         f"Claude is not logged in. Sign in as Settings in the web app shows: `{CLAUDE_LOGIN_COMMAND}`.")
-    assert CLAUDE_LOGIN_COMMAND == "docker exec -it glosser claude auth login"
+    assert CLAUDE_LOGIN_COMMAND == "docker exec -it spanglisher claude auth login"
 
 
 @pytest.mark.parametrize("method", ["api_key", "api_key_helper", "third_party", "something_new"])

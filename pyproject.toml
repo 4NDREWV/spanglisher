@@ -3,7 +3,7 @@ requires = ["setuptools>=75"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "glosser"
+name = "spanglisher"
 version = "0.1.0"
 description = "Glosses hard words in Spanish subtitles and adapts to the viewer"
 requires-python = ">=3.11"
@@ -19,13 +19,13 @@ dependencies = [
 dev = ["pytest", "ruff", "static-ffmpeg"]
 
 [project.scripts]
-glosser = "glosser.cli:main"
+spanglisher = "spanglisher.cli:main"
 
 [tool.setuptools.packages.find]
-include = ["glosser*"]
+include = ["spanglisher*"]
 
 [tool.setuptools.package-data]
-glosser = ["resources/*", "web/dist/*"]
+spanglisher = ["resources/*", "web/dist/*"]
 
 [tool.ruff]
 line-length = 110

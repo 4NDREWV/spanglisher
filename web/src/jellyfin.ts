@@ -73,7 +73,7 @@ export function jellyfinPanel({ onStatus }: { onStatus?: (jellyfin: Jellyfin) =>
     return h(
       "div",
       {},
-      h("p", {}, "Disconnect Jellyfin? The app will stop following the TV. Its key, named Glosser, stays in Jellyfin until you delete it under Dashboard > API Keys."),
+      h("p", {}, "Disconnect Jellyfin? The app will stop following the TV. Its key, named Spanglisher, stays in Jellyfin until you delete it under Dashboard > API Keys."),
       h(
         "div",
         { class: "row" },

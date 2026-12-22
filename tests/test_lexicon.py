@@ -4,9 +4,9 @@ import threading
 
 import pytest
 
-from glosser import lexicon_build
-from glosser.lexicon import Lexicon, LexiconMissing
-from glosser.lexicon_build import is_irregular
+from spanglisher import lexicon_build
+from spanglisher.lexicon import Lexicon, LexiconMissing
+from spanglisher.lexicon_build import is_irregular
 
 
 def conj(form, *tags):

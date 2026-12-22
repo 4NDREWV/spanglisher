@@ -3,8 +3,8 @@ from datetime import UTC, datetime, timedelta
 
 import pytest
 
-from glosser.jellyfin import JellyfinUnreachable, Session
-from glosser.sync import (
+from spanglisher.jellyfin import JellyfinUnreachable, Session
+from spanglisher.sync import (
     PlaybackMonitor,
     PlaybackReport,
     PlaybackTracker,

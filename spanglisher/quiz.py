@@ -11,10 +11,10 @@ import unicodedata
 from dataclasses import dataclass
 from datetime import date
 
-from glosser.decide import choose_glosses, infinitive_hint
-from glosser.learner import HELP_CUTOFFS, Learner
-from glosser.lexicon_build import FUNCTION_WORDS
-from glosser.models import Bundle, BundleCue, Unit
+from spanglisher.decide import choose_glosses, infinitive_hint
+from spanglisher.learner import HELP_CUTOFFS, Learner
+from spanglisher.lexicon_build import FUNCTION_WORDS
+from spanglisher.models import Bundle, BundleCue, Unit
 
 SELF_CHOICES = ["Knew it", "Vaguely", "New"]
 RATINGS = ["knew", "vaguely", "new"]
@@ -98,7 +98,7 @@ def _similar(a: str, b: str) -> bool:
 def _inflected(sense: str, unit: Unit) -> str:
     """A dictionary sense put into the unit's form, so that the form does not give the answer away."""
     try:
-        from glosser.inflect import inflect_gloss
+        from spanglisher.inflect import inflect_gloss
     except ImportError:
         return sense if unit.gloss.startswith("to ") else sense.removeprefix("to ")
     return inflect_gloss(sense, unit) or sense

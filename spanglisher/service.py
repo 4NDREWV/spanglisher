@@ -58,9 +58,9 @@ _LLM_WAIT_S = 1.0  # how long GET /api/llm waits for the login checks
 _BUILDING = "The dictionary is being built. This takes a few minutes."
 
 _NO_WEB_CLIENT = """<!doctype html><meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1"><title>Glosser</title>
+<meta name="viewport" content="width=device-width, initial-scale=1"><title>Spanglisher</title>
 <body style="font-family: sans-serif; max-width: 34em; margin: 2em auto; padding: 0 1em">
-<h1>Glosser is running</h1>
+<h1>Spanglisher is running</h1>
 <p>The web client has not been built. Run <code>npm ci &amp;&amp; npm run build</code> in <code>web/</code>,
 or use the Docker image, which builds it.</p>
 <p>The API is at <a href="/api/health">/api/health</a>.</p>"""
@@ -420,7 +420,7 @@ class Services:
         lexicon = status == "ready"
         if provider_choice(self.config) == "dictionary":
             codex, codex_reason = False, ("Dictionary mode is chosen in Settings" if stored_choice(self.config)
-                                          else "GLOSSER_PROVIDER is set to dictionary")
+                                          else "SPANGLISHER_PROVIDER is set to dictionary")
         else:
             codex, codex_reason = self.codex_probe()
         connection = self.setup.current
@@ -585,7 +585,7 @@ def create_app(config: Config | None = None, **overrides) -> FastAPI:
         finally:
             services.close()
 
-    app = FastAPI(title="Glosser", lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
+    app = FastAPI(title="Spanglisher", lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
     app.state.services = services
 
     @app.middleware("http")
@@ -596,7 +596,7 @@ def create_app(config: Config | None = None, **overrides) -> FastAPI:
             detail = (
                 f"The host name {host[:100]!r} is refused, so that web sites cannot reach this server "
                 "through their own domain. Open it by IP address or a local name (such as server.local), "
-                "or add the name to GLOSSER_HOSTS."
+                "or add the name to SPANGLISHER_HOSTS."
             )
             return JSONResponse({"detail": detail}, status_code=403)
         changes_state = request.method not in _SAFE_METHODS

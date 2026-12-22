@@ -6,9 +6,9 @@ import math
 from collections import Counter, defaultdict
 from dataclasses import dataclass
 
-from glosser import render
-from glosser.learner import HELP_CUTOFFS, Learner
-from glosser.models import Bundle, BundleCue, GlossChoice, Unit
+from spanglisher import render
+from spanglisher.learner import HELP_CUTOFFS, Learner
+from spanglisher.models import Bundle, BundleCue, GlossChoice, Unit
 
 HARD_FORM = 0.4  # form_difficulty from which a verb may get an infinitive hint
 MAX_PER_CUE = 3

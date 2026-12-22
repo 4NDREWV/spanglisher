@@ -8,9 +8,9 @@ import re
 from collections import Counter
 from datetime import datetime, timedelta
 
-from glosser.learner import Learner
-from glosser.lexicon import FormEntry, Sense
-from glosser.models import AnalysisInfo, Bundle, BundleCue, EpisodeInfo, Morph, Token, Unit
+from spanglisher.learner import Learner
+from spanglisher.lexicon import FormEntry, Sense
+from spanglisher.models import AnalysisInfo, Bundle, BundleCue, EpisodeInfo, Morph, Token, Unit
 
 _ONSETS = ["b", "d", "f", "g", "k", "l", "m", "n", "p", "r", "t", "v"]
 _VOWELS = "aiou"

@@ -40,7 +40,7 @@ class Lexicon:
     def __init__(self, path: Path):
         self.path = Path(path).resolve()
         if not self.path.is_file():
-            raise LexiconMissing(f"No lexicon at {self.path}. Run `glosser build-lexicon` first.")
+            raise LexiconMissing(f"No lexicon at {self.path}. Run `spanglisher build-lexicon` first.")
         self._local = threading.local()
         lines = (RESOURCES / "false_friends.txt").read_text(encoding="utf-8").splitlines()
         self._false_friends = frozenset(

@@ -548,7 +548,7 @@ def _download(url: str, dest: Path, progress: Progress) -> Path:
         return dest
     part = dest.with_name(dest.name + ".part")
     have = part.stat().st_size if part.exists() else 0
-    request = urllib.request.Request(url, headers={"User-Agent": "glosser-lexicon-build"})
+    request = urllib.request.Request(url, headers={"User-Agent": "spanglisher-lexicon-build"})
     if have:
         request.add_header("Range", f"bytes={have}-")
     progress(f"downloading {url}")

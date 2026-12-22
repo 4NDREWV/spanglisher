@@ -6,9 +6,9 @@ from pathlib import Path
 
 import pytest
 
-from glosser.config import Config, parse_path_map
-from glosser.jellyfin import JellyfinAuthError, JellyfinClient, JellyfinError, JellyfinUnreachable
-from glosser.library import (
+from spanglisher.config import Config, parse_path_map
+from spanglisher.jellyfin import JellyfinAuthError, JellyfinClient, JellyfinError, JellyfinUnreachable
+from spanglisher.library import (
     FolderLibrary,
     JellyfinLibrary,
     glossed_target,
@@ -185,12 +185,12 @@ def test_bad_path_map(text):
 def test_config_from_env():
     config = Config.from_env(
         {
-            "GLOSSER_DATA": "/data",
-            "GLOSSER_MEDIA": "/media",
-            "GLOSSER_PATH_MAP": "/jelly=/media",
+            "SPANGLISHER_DATA": "/data",
+            "SPANGLISHER_MEDIA": "/media",
+            "SPANGLISHER_PATH_MAP": "/jelly=/media",
             "JELLYFIN_URL": "nas:8096/",
             "JELLYFIN_API_KEY": "k",
-            "GLOSSER_CODEX_MODEL": "",
+            "SPANGLISHER_CODEX_MODEL": "",
         }
     )
     assert config.jellyfin_url == "http://nas:8096" and config.jellyfin_configured
@@ -199,7 +199,7 @@ def test_config_from_env():
     assert config.lexicon_path == Path("/data/lexicon.sqlite")
     assert not Config.from_env({}).jellyfin_configured
     with pytest.raises(ValueError):
-        Config.from_env({"GLOSSER_PROVIDER": "gpt"})
+        Config.from_env({"SPANGLISHER_PROVIDER": "gpt"})
 
 
 @pytest.mark.parametrize(

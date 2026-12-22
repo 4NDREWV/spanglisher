@@ -8,8 +8,8 @@ import threading
 import pytest
 from helpers_learner import Clock, build_bundle, make_learner, zipf_for
 
-from glosser.learner import LEVEL_RANKS, SCALE, sigmoid
-from glosser.models import Morph
+from spanglisher.learner import LEVEL_RANKS, SCALE, sigmoid
+from spanglisher.models import Morph
 
 
 def unit_at(learner, p_known, word="paquete", **spec):

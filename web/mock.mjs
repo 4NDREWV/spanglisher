@@ -6,7 +6,7 @@ import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 
-const DIST = fileURLToPath(new URL("../glosser/web/dist/", import.meta.url));
+const DIST = fileURLToPath(new URL("../spanglisher/web/dist/", import.meta.url));
 const PORT = Number(process.env.PORT ?? 8765);
 
 // [es, en, units]; a unit is [spanish, english | null, gloss, lemma, pos, infinitive]
@@ -111,7 +111,7 @@ function llmBody() {
     choice: llm.choice,
     active: usable("codex", codex) ? "codex" : usable("claude", claude) ? "claude" : null,
     codex: { ...codex, checking: false, reason: codex.installed ? null : "The codex command was not found.", login },
-    claude: { ...claude, checking: false, reason: null, command: "docker exec -it glosser claude auth login" },
+    claude: { ...claude, checking: false, reason: null, command: "docker exec -it spanglisher claude auth login" },
   };
 }
 

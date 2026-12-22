@@ -1,10 +1,10 @@
 import pytest
 from helpers_learner import Clock, build_bundle, make_learner, zipf_for
 
-from glosser import subs
-from glosser.decide import MAX_CPS, choose_glosses, forecast
-from glosser.models import GlossChoice, Morph
-from glosser.render import render_srt
+from spanglisher import subs
+from spanglisher.decide import MAX_CPS, choose_glosses, forecast
+from spanglisher.models import GlossChoice, Morph
+from spanglisher.render import render_srt
 
 
 @pytest.fixture

@@ -1,4 +1,4 @@
-"""The `glosser` command. The lexicon and the analysis are stubbed, as in test_service."""
+"""The `spanglisher` command. The lexicon and the analysis are stubbed, as in test_service."""
 
 import json
 import os
@@ -8,10 +8,10 @@ from pathlib import Path
 
 import pytest
 
-from glosser import cli
-from glosser.config import Config, parse_path_map
-from glosser.learner import Learner
-from glosser.llm import LLMRateLimited
+from spanglisher import cli
+from spanglisher.config import Config, parse_path_map
+from spanglisher.learner import Learner
+from spanglisher.llm import LLMRateLimited
 from tests.fake_jellyfin import FakeJellyfin, make_item, serve
 from tests.test_service import LINES, StubLexicon, make_bundle
 
@@ -24,12 +24,12 @@ ENGLISH = "1\n00:00:01,000 --> 00:00:01,900\nLeave the package.\n"
 @pytest.fixture
 def env(tmp_path, monkeypatch):
     for name in list(os.environ):
-        if name.startswith(("GLOSSER_", "JELLYFIN_")) or name == "CODEX_HOME":
+        if name.startswith(("SPANGLISHER_", "JELLYFIN_")) or name == "CODEX_HOME":
             monkeypatch.delenv(name)
-    monkeypatch.setenv("GLOSSER_DATA", str(tmp_path / "data"))
+    monkeypatch.setenv("SPANGLISHER_DATA", str(tmp_path / "data"))
     monkeypatch.setenv("CODEX_HOME", str(tmp_path / "codex-home"))
-    monkeypatch.setenv("GLOSSER_CODEX_BIN", "/nonexistent/codex")  # the guards of conftest.py, again
-    monkeypatch.setenv("GLOSSER_CLAUDE_BIN", "/nonexistent/claude")
+    monkeypatch.setenv("SPANGLISHER_CODEX_BIN", "/nonexistent/codex")  # the guards of conftest.py, again
+    monkeypatch.setenv("SPANGLISHER_CLAUDE_BIN", "/nonexistent/claude")
     return tmp_path
 
 
@@ -48,9 +48,9 @@ def analysis(monkeypatch):
                 unit.zipf = unit.z_eff = 4.5  # known at B2, not at A2
         return bundle
 
-    lexicon = types.ModuleType("glosser.lexicon")
+    lexicon = types.ModuleType("spanglisher.lexicon")
     lexicon.Lexicon = StubLexicon
-    pipeline = types.ModuleType("glosser.pipeline")
+    pipeline = types.ModuleType("spanglisher.pipeline")
     pipeline.analyze_episode = analyze_episode
     for stub in (lexicon, pipeline):
         monkeypatch.setitem(sys.modules, stub.__name__, stub)
@@ -100,7 +100,7 @@ def test_use_learner_applies_saved_taps(env, analysis):
 
 
 def make_bundle_units():
-    from glosser.models import EpisodeInfo
+    from spanglisher.models import EpisodeInfo
 
     return make_bundle(EpisodeInfo(id="e1", title="e1")).units
 
@@ -156,9 +156,9 @@ def test_gloss_failures_are_one_line(env, analysis, setup, message, capsys):
 
 
 def test_a_bad_setting_stops_every_command(env, monkeypatch, capsys):
-    monkeypatch.setenv("GLOSSER_PROVIDER", "gpt")
+    monkeypatch.setenv("SPANGLISHER_PROVIDER", "gpt")
     assert cli.main(["doctor"]) == 2
-    assert "GLOSSER_PROVIDER" in capsys.readouterr().err
+    assert "SPANGLISHER_PROVIDER" in capsys.readouterr().err
 
 
 def test_parser(capsys):
@@ -188,18 +188,18 @@ def test_a_failed_background_build_says_why(env, monkeypatch, capsys):
     def build_if_missing(out, **options):
         raise OSError("no space left on device")
 
-    builder = types.ModuleType("glosser.lexicon_build")
+    builder = types.ModuleType("spanglisher.lexicon_build")
     builder.build_if_missing = build_if_missing
-    monkeypatch.setitem(sys.modules, "glosser.lexicon_build", builder)
+    monkeypatch.setitem(sys.modules, "spanglisher.lexicon_build", builder)
     assert cli.main(["_build-lexicon", str(env / "lexicon.sqlite")]) == 1
     assert capsys.readouterr().out == "OSError: no space left on device\n"
 
 
 def test_build_lexicon_writes_into_the_data_folder(env, monkeypatch):
     calls = []
-    builder = types.ModuleType("glosser.lexicon_build")
+    builder = types.ModuleType("spanglisher.lexicon_build")
     builder.build = lambda out, **options: calls.append((out, options["kaikki"]))
-    monkeypatch.setitem(sys.modules, "glosser.lexicon_build", builder)
+    monkeypatch.setitem(sys.modules, "spanglisher.lexicon_build", builder)
     assert cli.main(["build-lexicon", "--kaikki", "k.jsonl"]) == 0
     assert calls == [(env / "data" / "lexicon.sqlite", Path("k.jsonl"))]
 
@@ -220,19 +220,19 @@ def healthy(env, monkeypatch):
     media.mkdir()
     (env / "data").mkdir()
     (env / "data" / "lexicon.sqlite").write_bytes(b"x")
-    lexicon = types.ModuleType("glosser.lexicon")
+    lexicon = types.ModuleType("spanglisher.lexicon")
     lexicon.Lexicon = lambda path: types.SimpleNamespace(forms=lambda word: ["ir"])
-    monkeypatch.setitem(sys.modules, "glosser.lexicon", lexicon)
+    monkeypatch.setitem(sys.modules, "spanglisher.lexicon", lexicon)
     monkeypatch.setattr(cli, "_SPACY_CHECK", "print('PRON VERB')")
     tool = script(env / "ffmpeg", "echo ffmpeg version 7")
     codex = script(
         env / "codex",
         'case "$1" in --version) echo codex-cli 0.179.0;; login) echo Logged in using ChatGPT;; esac',
     )
-    monkeypatch.setenv("GLOSSER_FFMPEG", tool)
-    monkeypatch.setenv("GLOSSER_FFPROBE", tool)
-    monkeypatch.setenv("GLOSSER_CODEX_BIN", codex)
-    monkeypatch.setenv("GLOSSER_MEDIA", str(media))
+    monkeypatch.setenv("SPANGLISHER_FFMPEG", tool)
+    monkeypatch.setenv("SPANGLISHER_FFPROBE", tool)
+    monkeypatch.setenv("SPANGLISHER_CODEX_BIN", codex)
+    monkeypatch.setenv("SPANGLISHER_MEDIA", str(media))
     return env
 
 
@@ -263,9 +263,9 @@ def test_doctor_on_a_working_machine(healthy, capsys):
 
 def test_doctor_fails_on_missing_essentials(env, monkeypatch, capsys):
     monkeypatch.setattr(cli, "_SPACY_CHECK", "import os, signal; os.kill(os.getpid(), signal.SIGSEGV)")
-    monkeypatch.setenv("GLOSSER_FFMPEG", str(env / "nope"))
-    monkeypatch.setenv("GLOSSER_FFPROBE", str(env / "nope"))
-    monkeypatch.setenv("GLOSSER_CODEX_BIN", str(env / "nope"))
+    monkeypatch.setenv("SPANGLISHER_FFMPEG", str(env / "nope"))
+    monkeypatch.setenv("SPANGLISHER_FFPROBE", str(env / "nope"))
+    monkeypatch.setenv("SPANGLISHER_CODEX_BIN", str(env / "nope"))
     code, found = doctor(capsys)
     assert code == 1
     assert status(found) == {
@@ -287,13 +287,13 @@ def test_doctor_warns_when_codex_is_not_logged_in(healthy, capsys):
 ])
 def test_doctor_checks_an_installed_claude(healthy, capsys, monkeypatch, answer, expected):
     claude = script(healthy / "claude", f"case \"$1\" in --version) echo 2.1.355;; auth) echo '{answer}';; esac")
-    monkeypatch.setenv("GLOSSER_CLAUDE_BIN", claude)
+    monkeypatch.setenv("SPANGLISHER_CLAUDE_BIN", claude)
     code, found = doctor(capsys)
     assert code == 0 and found["claude"].startswith(expected)
 
 
 def test_doctor_mentions_a_chosen_claude_that_is_missing(healthy, capsys, monkeypatch):
-    monkeypatch.setenv("GLOSSER_PROVIDER", "claude")
+    monkeypatch.setenv("SPANGLISHER_PROVIDER", "claude")
     assert cli.main(["doctor"]) == 0
     out = capsys.readouterr().out
     assert "claude: Claude Code was not found" in out and "WITH_CLAUDE=1" in out

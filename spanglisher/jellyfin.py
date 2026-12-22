@@ -158,7 +158,7 @@ class JellyfinClient:
         url: str,
         api_key: str | None,  # None only to ask for a Quick Connect code
         *,
-        device_id: str = "glosser",
+        device_id: str = "spanglisher",
         timeout: float = 10.0,
         connect_timeout: float = 3.0,
         page_size: int = 500,
@@ -173,7 +173,7 @@ class JellyfinClient:
         self.page_size = page_size
         token = f'Token="{api_key}", ' if api_key else ""
         header = (
-            f'MediaBrowser {token}Client="Glosser", Device="glosser", '
+            f'MediaBrowser {token}Client="Spanglisher", Device="spanglisher", '
             f'DeviceId="{device_id}", Version="{CLIENT_VERSION}"'
         )
         self._state = threading.Lock()

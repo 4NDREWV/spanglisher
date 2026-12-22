@@ -1,6 +1,6 @@
 # Architecture and module contracts
 
-Product design: `../Spanish subtitle glosser and companion app.md`. Types: `glosser/models.py`.
+Product design: `../Spanish subtitle glosser and companion app.md`. Types: `spanglisher/models.py`.
 The target is Spain Spanish (`es-ES`): `vosotros` forms are ordinary, `vos` forms are not used.
 
 ## Data flow
@@ -17,29 +17,29 @@ The target is Spain Spanish (`es-ES`): `vosotros` forms are ordinary, `vos` form
 - **Alignment uses exact substrings.** The LLM returns the English substring for each unit; code locates it in the
   English line and drops the link if it is not there.
 - **Codex uses the ChatGPT plan login.** A call takes about a minute, so an episode's windows are asked for in
-  parallel (`GLOSSER_CODEX_PARALLEL`, default 4) and applied in window order. All jobs share that many slot lock
+  parallel (`SPANGLISHER_CODEX_PARALLEL`, default 4) and applied in window order. All jobs share that many slot lock
   files in `CODEX_HOME`, which bounds the users of one `auth.json`. The first call of an episode runs alone, so that
   a token refresh happens once. The model is `gpt-6.2-sol`; if Codex rejects the configured model, it chooses one
   itself. Without a login, ingest still works in `dictionary` mode (no English line).
 - **Claude is an optional second provider**, through the unmodified `claude` CLI and the owner's own subscription
   (`claude -p`, no tools, API keys and cloud variables removed, API-key logins refused like Codex's). The app never
   starts a Claude login, takes a code or reads its credentials: Anthropic's terms do not allow an app to relay them.
-  The owner runs `docker exec -it glosser claude auth login`.
+  The owner runs `docker exec -it spanglisher claude auth login`.
 - **Which engine**: `auto` is Codex when logged in, else Claude, else the dictionary. A choice made in the web app is
-  kept in `llm.json`, wins over `GLOSSER_PROVIDER` and applies to the next job.
+  kept in `llm.json`, wins over `SPANGLISHER_PROVIDER` and applies to the next job.
 - **Codex sign-in from the web app** runs `codex login --device-auth`. The web app has no password, so the API gives
   out only the sign-in address (accepted only on `https://auth.openai.com`) and the one-time code; neither is logged.
 - **Jellyfin is connected from the web app** (`connection.py`), by Quick Connect or a pasted API key; `JELLYFIN_*`
   are optional, and a connection made in the web app (`jellyfin.json`, mode 0600) wins over them. Quick Connect is
-  used once: the approving user must be an administrator, an API key named `Glosser` is made with the session, the
+  used once: the approving user must be an administrator, an API key named `Spanglisher` is made with the session, the
   session is ended, and that user is followed. The web app has no password, so the API never gives out a key, token
   or secret, a saved or environment key is only sent to the address it already has (another address needs a new key
   or pairing), and redirects are not followed. A change is applied without a restart: the client, library, playback
   monitor and checks are rebuilt, and the old client closes after its last request.
 - **Jellyfin's paths are found, not configured.** A file that the path map does not lead to is looked for under
-  `GLOSSER_MEDIA` by the longest end of its Jellyfin path that is a file there. Files are written only inside the
+  `SPANGLISHER_MEDIA` by the longest end of its Jellyfin path that is a file there. Files are written only inside the
   media folders, as before.
-- **`serve` builds a missing dictionary** in a child process (`glosser _build-lexicon`), one build at a time under a
+- **`serve` builds a missing dictionary** in a child process (`spanglisher _build-lexicon`), one build at a time under a
   file lock, then deletes the downloads. Until then endpoints that need it answer 503; the settings work without it.
   A failed build is tried again after 10 minutes and at the next start.
 - **The server owns the learner model** and renders the subtitles. ELELex is not used (non-commercial, optional).
@@ -54,7 +54,7 @@ def load(path: Path) -> list[Cue]                      # detects encoding (utf-8
 def to_srt(cues: list[Cue]) -> str
 def wrap(text: str, width: int = 42) -> str            # balanced re-wrap; never splits inside [...] if it fits a line
 
-# media.py  (ffprobe/ffmpeg from PATH, or GLOSSER_FFMPEG / GLOSSER_FFPROBE)
+# media.py  (ffprobe/ffmpeg from PATH, or SPANGLISHER_FFMPEG / SPANGLISHER_FFPROBE)
 def find_spanish_subtitle(video: Path, workdir: Path) -> SubtitleSource   # sidecar first, then embedded text track
 def glossed_path(video: Path) -> Path                  # "<stem>.Glossed.es.srt"
 class NoSubtitleError(Exception)                       # message says why, e.g. image-based track needs OCR
@@ -156,19 +156,19 @@ class JellyfinSetup:                                   # the connection in use; 
 
 Quiz item: `{item_id, format: "choice"|"self_rating"|"infinitive", word, sentence, highlight: [start, end] | null, choices: [str]}`.
 For `self_rating`, choices are `["Knew it", "Vaguely", "New"]`. The correct index is never sent before grading.
-`GET /` serves the web client from `glosser/web/dist`.
+`GET /` serves the web client from `spanglisher/web/dist`.
 
 ## Environment variables
 
-`GLOSSER_DATA` (default `./data`), `GLOSSER_MEDIA` (folder: listed when Jellyfin is not connected, and where its
+`SPANGLISHER_DATA` (default `./data`), `SPANGLISHER_MEDIA` (folder: listed when Jellyfin is not connected, and where its
 files are looked for), `JELLYFIN_URL`, `JELLYFIN_API_KEY`, `JELLYFIN_USER` (name), all three optional,
-`GLOSSER_PATH_MAP` (`/jellyfin/path=/container/path`, comma-separated, optional),
-`GLOSSER_PROVIDER` (`auto|codex|claude|dictionary`, until a choice is made in the web app), `GLOSSER_CODEX_BIN`,
-`GLOSSER_CODEX_MODEL` (default `gpt-6.2-sol`; `default` passes no model), `GLOSSER_CODEX_EFFORT` (default `low`),
-`GLOSSER_CODEX_PARALLEL` (1 to 8, default 4), `CODEX_HOME`, `GLOSSER_CLAUDE_BIN`, `GLOSSER_CLAUDE_MODEL` (default
-`sonnet`), `GLOSSER_CLAUDE_EFFORT` (default `low`), `GLOSSER_CLAUDE_PARALLEL` (1 to 8, default 2), `CLAUDE_CONFIG_DIR`,
-`GLOSSER_HOSTS` (extra host names the web app answers to).
-Compose only: `MEDIA_DIR` (required), `JELLYFIN_MEDIA_PATH`, `PUID`, `PGID`, `GLOSSER_PORT`, `GLOSSER_MEM_LIMIT`,
-`GLOSSER_SOURCE` (what to build), `WITH_CLAUDE` (build argument: 1 adds Claude Code to the image).
+`SPANGLISHER_PATH_MAP` (`/jellyfin/path=/container/path`, comma-separated, optional),
+`SPANGLISHER_PROVIDER` (`auto|codex|claude|dictionary`, until a choice is made in the web app), `SPANGLISHER_CODEX_BIN`,
+`SPANGLISHER_CODEX_MODEL` (default `gpt-6.2-sol`; `default` passes no model), `SPANGLISHER_CODEX_EFFORT` (default `low`),
+`SPANGLISHER_CODEX_PARALLEL` (1 to 8, default 4), `CODEX_HOME`, `SPANGLISHER_CLAUDE_BIN`, `SPANGLISHER_CLAUDE_MODEL` (default
+`sonnet`), `SPANGLISHER_CLAUDE_EFFORT` (default `low`), `SPANGLISHER_CLAUDE_PARALLEL` (1 to 8, default 2), `CLAUDE_CONFIG_DIR`,
+`SPANGLISHER_HOSTS` (extra host names the web app answers to).
+Compose only: `MEDIA_DIR` (required), `JELLYFIN_MEDIA_PATH`, `PUID`, `PGID`, `SPANGLISHER_PORT`, `SPANGLISHER_MEM_LIMIT`,
+`SPANGLISHER_SOURCE` (what to build), `WITH_CLAUDE` (build argument: 1 adds Claude Code to the image).
 Data files (in the image `/data`, a named volume): `lexicon.sqlite`, `learner.sqlite`, `llm.json`,
 `jellyfin.json`, `bundles/<episode id>.json`, `work/`, `codex/`, `claude/`.

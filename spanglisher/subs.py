@@ -6,7 +6,7 @@ import html
 import re
 from pathlib import Path
 
-from glosser.models import Cue
+from spanglisher.models import Cue
 
 # (id or None, start_ms, end_ms, raw text)
 _Raw = tuple[int | None, int, int, str]

@@ -2,8 +2,8 @@ from pathlib import Path
 
 import pytest
 
-from glosser.models import Cue
-from glosser.subs import is_dialogue, load, parse, to_srt, wrap
+from spanglisher.models import Cue
+from spanglisher.subs import is_dialogue, load, parse, to_srt, wrap
 
 FIXTURES = Path(__file__).parent / "fixtures"
 

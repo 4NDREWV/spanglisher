@@ -31,11 +31,11 @@ from .config import parse_parallel
 
 log = logging.getLogger(__name__)
 
-DEFAULT_MODEL = "gpt-6.2-sol"  # GLOSSER_CODEX_MODEL=default leaves the choice to Codex
+DEFAULT_MODEL = "gpt-6.2-sol"  # SPANGLISHER_CODEX_MODEL=default leaves the choice to Codex
 DEFAULT_CLAUDE_MODEL = "sonnet"
 LOGIN_HINT = ("Sign in under Settings in the web app, or run "
-              "`docker compose exec -it glosser codex login --device-auth`.")
-CLAUDE_LOGIN_COMMAND = "docker exec -it glosser claude auth login"  # container_name in compose.yaml
+              "`docker compose exec -it spanglisher codex login --device-auth`.")
+CLAUDE_LOGIN_COMMAND = "docker exec -it spanglisher claude auth login"  # container_name in compose.yaml
 CLAUDE_LOGIN_HINT = f"Sign in as Settings in the web app shows: `{CLAUDE_LOGIN_COMMAND}`."
 DEVICE_CODE_HINT = "Device code login may have to be enabled in ChatGPT's security settings."
 STATUS_TTL_S = 60.0
@@ -263,7 +263,7 @@ class _CliProvider(GlossProvider):
     def _ask_cli(self, path: str, *arguments: str) -> subprocess.CompletedProcess[str]:
         """A short command, such as the login status, run in an empty folder."""
         self.home.mkdir(mode=0o700, parents=True, exist_ok=True)
-        with tempfile.TemporaryDirectory(prefix=f"glosser-{self.name}-", ignore_cleanup_errors=True) as empty:
+        with tempfile.TemporaryDirectory(prefix=f"spanglisher-{self.name}-", ignore_cleanup_errors=True) as empty:
             return subprocess.run(
                 [path, *arguments], cwd=empty, env=self._env(), stdin=subprocess.DEVNULL, capture_output=True,
                 text=True, errors="replace", timeout=_STATUS_TIMEOUT_S, check=False)
@@ -277,7 +277,7 @@ class _CliProvider(GlossProvider):
         """One run in a folder of its own. `command(folder, work)` is what to run in the directory `work`,
         and `read(exit status, folder, stdout, stderr)` what came of it."""
         with _slot(self.home, self.parallel, self._closed, self.title) as lock, tempfile.TemporaryDirectory(
-                prefix=f"glosser-{self.name}-", ignore_cleanup_errors=True) as tmp:
+                prefix=f"spanglisher-{self.name}-", ignore_cleanup_errors=True) as tmp:
             root = Path(tmp)
             work = root / "work"  # stays empty: the tools read instructions from where they run
             work.mkdir()
@@ -332,13 +332,13 @@ class CodexProvider(_CliProvider):
         backoff: tuple[float, ...] = (5.0, 30.0),
         sleep: Callable[[float], None] | None = None,
     ):
-        model = model or os.environ.get("GLOSSER_CODEX_MODEL") or DEFAULT_MODEL
+        model = model or os.environ.get("SPANGLISHER_CODEX_MODEL") or DEFAULT_MODEL
         self.model = None if model == "default" else model  # None: no -m. Part of the cache key.
-        self.effort = effort if effort is not None else os.environ.get("GLOSSER_CODEX_EFFORT") or "low"
+        self.effort = effort if effort is not None else os.environ.get("SPANGLISHER_CODEX_EFFORT") or "low"
         super().__init__(
-            binary or os.environ.get("GLOSSER_CODEX_BIN") or "codex",
+            binary or os.environ.get("SPANGLISHER_CODEX_BIN") or "codex",
             codex_home or os.environ.get("CODEX_HOME") or Path.home() / ".codex",
-            parse_parallel(os.environ.get("GLOSSER_CODEX_PARALLEL") if parallel is None else str(parallel)),
+            parse_parallel(os.environ.get("SPANGLISHER_CODEX_PARALLEL") if parallel is None else str(parallel)),
             timeout, backoff, sleep)
 
     def logout(self) -> None:
@@ -438,13 +438,13 @@ class ClaudeProvider(_CliProvider):
         backoff: tuple[float, ...] = (5.0, 30.0),
         sleep: Callable[[float], None] | None = None,
     ):
-        self.model = model or os.environ.get("GLOSSER_CLAUDE_MODEL") or DEFAULT_CLAUDE_MODEL
-        self.effort = effort if effort is not None else os.environ.get("GLOSSER_CLAUDE_EFFORT") or "low"
-        value = os.environ.get("GLOSSER_CLAUDE_PARALLEL") if parallel is None else str(parallel)
+        self.model = model or os.environ.get("SPANGLISHER_CLAUDE_MODEL") or DEFAULT_CLAUDE_MODEL
+        self.effort = effort if effort is not None else os.environ.get("SPANGLISHER_CLAUDE_EFFORT") or "low"
+        value = os.environ.get("SPANGLISHER_CLAUDE_PARALLEL") if parallel is None else str(parallel)
         super().__init__(
-            binary or os.environ.get("GLOSSER_CLAUDE_BIN") or "claude",
+            binary or os.environ.get("SPANGLISHER_CLAUDE_BIN") or "claude",
             config_dir or os.environ.get("CLAUDE_CONFIG_DIR") or Path.home() / ".claude",
-            parse_parallel(value, "GLOSSER_CLAUDE_PARALLEL", 2),  # each run is larger than one of Codex
+            parse_parallel(value, "SPANGLISHER_CLAUDE_PARALLEL", 2),  # each run is larger than one of Codex
             timeout, backoff, sleep)
 
     def _attempt(self, prompt: str, schema: dict) -> LLMResult:
@@ -480,7 +480,7 @@ class ClaudeProvider(_CliProvider):
             known = method if method in ("api_key", "api_key_helper", "third_party") else "an unknown method"
             return "billed", (
                 f"Claude is signed in with {known}, not with a subscription, so it may be billed separately. "
-                f"Run `docker exec -it glosser claude auth logout`. {CLAUDE_LOGIN_HINT}")
+                f"Run `docker exec -it spanglisher claude auth logout`. {CLAUDE_LOGIN_HINT}")
         return "ok", ""
 
     def _env(self) -> dict[str, str]:
@@ -524,7 +524,7 @@ class CodexLogin:
                 return
             sign_in = self._current = _SignIn()
             sign_in.thread = threading.Thread(
-                target=self._run, args=(sign_in,), name="glosser-codex-login", daemon=True)
+                target=self._run, args=(sign_in,), name="spanglisher-codex-login", daemon=True)
             sign_in.thread.start()
 
     def cancel(self) -> None:
@@ -571,7 +571,7 @@ class CodexLogin:
         path = self.provider._executable()
         if path is None:
             return "The Codex CLI is not installed."
-        with tempfile.TemporaryDirectory(prefix="glosser-login-", ignore_cleanup_errors=True) as tmp:
+        with tempfile.TemporaryDirectory(prefix="spanglisher-login-", ignore_cleanup_errors=True) as tmp:
             work, output = Path(tmp) / "work", Path(tmp) / "output"  # a private folder: the output has the code
             work.mkdir()
             try:
@@ -650,7 +650,7 @@ def _slot(home: Path, count: int, closed: threading.Event, title: str) -> Iterat
     home.mkdir(mode=0o700, parents=True, exist_ok=True)
     while not closed.is_set():
         for number in range(count):
-            with (home / f"glosser-{number}.lock").open("a") as handle:
+            with (home / f"spanglisher-{number}.lock").open("a") as handle:
                 try:
                     fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
                 except BlockingIOError:

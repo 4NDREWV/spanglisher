@@ -9,7 +9,7 @@ import { join } from "node:path";
 import { chromium } from "playwright-core";
 
 const BASE = process.env.BASE_URL ?? "http://localhost:8765";
-const SHOTS = process.env.SHOTS ?? join(tmpdir(), "glosser-shots");
+const SHOTS = process.env.SHOTS ?? join(tmpdir(), "spanglisher-shots");
 mkdirSync(SHOTS, { recursive: true });
 
 function findChromium() {
@@ -219,7 +219,7 @@ async function engineWalk() {
   assert.equal(await page.getByRole("radio", { name: "Claude", exact: true }).count(), 0);
   await mock({ claude: { installed: true } });
   await page.reload();
-  await page.getByText("docker exec -it glosser claude auth login").waitFor();
+  await page.getByText("docker exec -it spanglisher claude auth login").waitFor();
   assert.equal(await page.getByRole("button", { name: /claude.*sign|sign.*claude/i }).count(), 0);
   assert.equal(await page.locator(".translation input:not([type=radio])").count(), 0);
   await noOverflow();

@@ -12,9 +12,9 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
-from glosser import llm
-from glosser.config import Config
-from glosser.llm import CLAUDE_LOGIN_COMMAND, ClaudeProvider, CodexProvider
+from spanglisher import llm
+from spanglisher.config import Config
+from spanglisher.llm import CLAUDE_LOGIN_COMMAND, ClaudeProvider, CodexProvider
 from tests.test_llm import _running
 from tests.test_service import FakeRunner, listing, make_app, touch, wait_for
 

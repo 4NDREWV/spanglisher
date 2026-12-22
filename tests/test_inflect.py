@@ -1,8 +1,8 @@
 import pytest
 
-from glosser.inflect import dictionary_gloss, gloss_matches_form, inflect_gloss, shorten
-from glosser.lexicon import Sense
-from glosser.models import Morph, Unit
+from spanglisher.inflect import dictionary_gloss, gloss_matches_form, inflect_gloss, shorten
+from spanglisher.lexicon import Sense
+from spanglisher.models import Morph, Unit
 
 
 def unit(pos="VERB", morph=None, *, lemma="x", surface="x", kind="word", dictionary_form=None, skip=None):

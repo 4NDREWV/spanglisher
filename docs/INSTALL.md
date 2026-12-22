@@ -1,6 +1,6 @@
 # Install
 
-You install on the machine that runs Jellyfin. The image is built there, so it always matches the processor.
+You install on the machine that runs Jellyfin, with an x86-64 or ARM64 processor.
 
 ## Before you start
 
@@ -12,16 +12,17 @@ You install on the machine that runs Jellyfin. The image is built there, so it a
 
 ## 1. Get the compose file
 
-Save [`compose.yaml`](../compose.yaml) in a new folder on the server. It downloads and builds the rest from GitHub.
+Save [`compose.yaml`](../compose.yaml) in a new folder on the server. The ready-made image is downloaded from GitHub.
 
-To build from a clone instead, for example to change the code:
+To build the image yourself instead, for example to change the code:
 
 ```sh
 git clone https://github.com/4NDREWV/spanglisher.git
 cd spanglisher
 ```
 
-Then add `GLOSSER_SOURCE=.` to the `.env` file of the next step.
+Then add `SPANGLISHER_SOURCE=.` to the `.env` file of the next step, and use `docker compose up -d --build` wherever
+this guide says `docker compose up -d`.
 
 ## 2. Settings
 
@@ -47,7 +48,7 @@ To use another user, set `PUID` and `PGID` (see `id -u` and `id -g`) before the 
 ## 4. Start
 
 ```sh
-docker compose up -d --build
+docker compose up -d
 ```
 
 The first start builds the dictionary. It downloads about 120 MB and takes a few minutes. The web app shows when it is
@@ -64,7 +65,7 @@ Open `http://<server>:8080`. Setup has three steps. The last two can be skipped 
 1. Press **Connect with Quick Connect**. The page shows a code.
 2. In Jellyfin, signed in as an administrator, open your profile > **Quick Connect** and enter the code.
 
-The app then creates its own API key in Jellyfin, named Glosser. If Quick Connect is turned off, open **Use an API key
+The app then creates its own API key in Jellyfin, named Spanglisher. If Quick Connect is turned off, open **Use an API key
 instead** and paste a key from Dashboard > API Keys.
 
 **ChatGPT.**
@@ -78,13 +79,13 @@ If ChatGPT refuses the code, turn on device code login in ChatGPT under Settings
 The same from a terminal:
 
 ```sh
-docker exec -it glosser codex login --device-auth
+docker exec -it spanglisher codex login --device-auth
 ```
 
 ## 6. Check
 
 ```sh
-docker exec glosser glosser doctor
+docker exec spanglisher spanglisher doctor
 ```
 
 This tests the dictionary, the language model, the engines, Jellyfin and the media folder. On Asahi Linux it also shows
@@ -94,11 +95,12 @@ whether everything runs with 16 KB memory pages.
 
 Claude can be used instead of Codex, or as its backup.
 
-1. Add `WITH_CLAUDE=1` to `.env`, then run `docker compose up -d --build`.
+1. Add `WITH_CLAUDE=1` to `.env`, then run `docker compose up -d --build`. The ready-made image does not contain
+   Claude, so this builds one on your server. It takes several minutes.
 2. Sign in from a terminal on the server:
 
    ```sh
-   docker exec -it glosser claude auth login
+   docker exec -it spanglisher claude auth login
    ```
 
 3. In the web app, under Settings > Translation, choose **Claude**, or leave **Automatic**.
@@ -109,10 +111,11 @@ your own subscription. The app runs the unmodified `claude` program.
 ## Update
 
 ```sh
-docker compose up -d --build
+docker compose pull && docker compose up -d
 ```
 
-If you use a clone, run `git pull` first. Your login and history are in the `glosser-data` volume and are kept.
+If you build the image yourself, including for Claude, run `docker compose up -d --build` instead, after `git pull` if
+you use a clone. Your login and history are in the `spanglisher-data` volume and are kept.
 
 ## Remove
 

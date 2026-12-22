@@ -4,7 +4,7 @@ WORKDIR /src/web
 COPY web/package.json web/package-lock.json ./
 RUN PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1 npm ci --no-audit --no-fund
 COPY web/ ./
-RUN mkdir -p ../glosser/web/dist && npm run build
+RUN mkdir -p ../spanglisher/web/dist && npm run build
 
 FROM node:22-bookworm-slim AS codex
 ARG CODEX_VERSION=0.179.0
@@ -38,27 +38,25 @@ COPY --from=claude /opt/claude /opt/claude
 ENV PATH="/opt/claude/bin:/opt/codex/bin:${PATH}" \
     PYTHONUNBUFFERED=1 \
     PYTHONDONTWRITEBYTECODE=1 \
-    GLOSSER_DATA=/data \
+    SPANGLISHER_DATA=/data \
     CODEX_HOME=/data/codex \
     CLAUDE_CONFIG_DIR=/data/claude \
     DISABLE_AUTOUPDATER=1 \
     HOME=/tmp
-# A new data volume copies these folders and their owner.
-ARG PUID=1000
-ARG PGID=1000
-RUN install -d -o "$PUID" -g "$PGID" /data \
- && install -d -m 700 -o "$PUID" -g "$PGID" /data/codex /data/claude
+# A new data volume copies this mode, so that it works for whichever user compose.yaml sets. The app creates
+# the folders with logins itself, readable by that user only.
+RUN install -d -m 1777 /data
 WORKDIR /app
 # Dependencies first, so code changes do not reinstall them. No PyTorch anywhere.
 RUN pip install --no-cache-dir --only-binary=:all: \
       "spacy>=3.8,<3.9" "fastapi>=0.115" "uvicorn>=0.30" "httpx>=0.27" "lemminflect>=0.2.3" \
       "https://github.com/explosion/spacy-models/releases/download/es_core_news_sm-3.8.0/es_core_news_sm-3.8.0-py3-none-any.whl"
 COPY pyproject.toml ./
-COPY glosser/ glosser/
-COPY --from=web /src/glosser/web/dist/ glosser/web/dist/
+COPY spanglisher/ spanglisher/
+COPY --from=web /src/spanglisher/web/dist/ spanglisher/web/dist/
 RUN pip install --no-cache-dir --no-deps .
 EXPOSE 8080
 HEALTHCHECK --interval=60s --timeout=5s --start-period=20s \
   CMD ["python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8080/api/health', timeout=4)"]
-ENTRYPOINT ["glosser"]
+ENTRYPOINT ["spanglisher"]
 CMD ["serve", "--host", "0.0.0.0", "--port", "8080"]

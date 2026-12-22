@@ -1,7 +1,7 @@
 *
 !pyproject.toml
-!glosser/
+!spanglisher/
 !web/
-glosser/web/dist
+spanglisher/web/dist
 **/__pycache__
 web/node_modules

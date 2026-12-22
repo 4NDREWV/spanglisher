@@ -98,7 +98,7 @@ def _probe(video: Path) -> list[dict]:
     """The subtitle streams of the video."""
     if not video.is_file():
         raise NoSubtitleError(f"video file not found: {video}")
-    ffprobe = os.environ.get("GLOSSER_FFPROBE") or "ffprobe"
+    ffprobe = os.environ.get("SPANGLISHER_FFPROBE") or "ffprobe"
     output = _run(
         [ffprobe, "-v", "error", "-of", "json", "-show_streams", "-select_streams", "s", f"file:{video}"],
         PROBE_TIMEOUT_S,
@@ -136,7 +136,7 @@ def _extract(video: Path, stream: dict, workdir: Path) -> SubtitleSource:
     # ASS stays ASS: converting would turn vector drawings into text that the parser could no longer drop.
     fmt = "ass" if stream.get("codec_name") in {"ass", "ssa"} else "srt"
     target = workdir / f"{video.stem[:60]}.{digest}.{index}.{fmt}"
-    ffmpeg = os.environ.get("GLOSSER_FFMPEG") or "ffmpeg"
+    ffmpeg = os.environ.get("SPANGLISHER_FFMPEG") or "ffmpeg"
     _run(
         [ffmpeg, "-nostdin", "-v", "error", "-y", "-i", f"file:{video}", "-map", f"0:{index}",
          "-c:s", fmt, "-f", fmt, f"file:{target}"],

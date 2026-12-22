@@ -26,14 +26,14 @@ def parse_path_map(text: str) -> tuple[tuple[str, str], ...]:
         source = source.strip().replace("\\", "/")
         target = target.strip()
         if not separator or not source or not target:
-            raise ValueError(f"GLOSSER_PATH_MAP entry {part!r} is not of the form /jellyfin/path=/local/path")
+            raise ValueError(f"SPANGLISHER_PATH_MAP entry {part!r} is not of the form /jellyfin/path=/local/path")
         if not Path(target).is_absolute():
-            raise ValueError(f"GLOSSER_PATH_MAP target {target!r} must be an absolute path")
+            raise ValueError(f"SPANGLISHER_PATH_MAP target {target!r} must be an absolute path")
         pairs.append((source.rstrip("/") or "/", str(Path(target))))
     return tuple(sorted(pairs, key=lambda pair: len(pair[0]), reverse=True))
 
 
-def parse_parallel(text: str | None, name: str = "GLOSSER_CODEX_PARALLEL", default: int = 4) -> int:
+def parse_parallel(text: str | None, name: str = "SPANGLISHER_CODEX_PARALLEL", default: int = 4) -> int:
     """How many runs of an LLM tool at a time, 1 to 8, from the variable `name`."""
     value = (text or "").strip() or str(default)
     if not re.fullmatch("[1-8]", value):
@@ -71,29 +71,29 @@ class Config:
             value = get(name)
             return Path(value).expanduser().absolute() if value else None
 
-        provider = (get("GLOSSER_PROVIDER") or "auto").lower()
+        provider = (get("SPANGLISHER_PROVIDER") or "auto").lower()
         if provider not in PROVIDERS:
-            raise ValueError(f"GLOSSER_PROVIDER must be one of {', '.join(PROVIDERS)}, not {provider!r}")
+            raise ValueError(f"SPANGLISHER_PROVIDER must be one of {', '.join(PROVIDERS)}, not {provider!r}")
         url = get("JELLYFIN_URL")
         if url and "://" not in url:
             url = f"http://{url}"
         return cls(
-            data_dir=path("GLOSSER_DATA") or Path("data").absolute(),
-            media_dir=path("GLOSSER_MEDIA"),
+            data_dir=path("SPANGLISHER_DATA") or Path("data").absolute(),
+            media_dir=path("SPANGLISHER_MEDIA"),
             jellyfin_url=url.rstrip("/") if url else None,
             jellyfin_api_key=get("JELLYFIN_API_KEY"),
             jellyfin_user=get("JELLYFIN_USER"),
-            path_map=parse_path_map(get("GLOSSER_PATH_MAP") or ""),
+            path_map=parse_path_map(get("SPANGLISHER_PATH_MAP") or ""),
             provider=provider,
-            codex_bin=get("GLOSSER_CODEX_BIN"),
-            codex_model=get("GLOSSER_CODEX_MODEL"),
-            codex_effort=get("GLOSSER_CODEX_EFFORT"),
-            codex_parallel=parse_parallel(get("GLOSSER_CODEX_PARALLEL")),
+            codex_bin=get("SPANGLISHER_CODEX_BIN"),
+            codex_model=get("SPANGLISHER_CODEX_MODEL"),
+            codex_effort=get("SPANGLISHER_CODEX_EFFORT"),
+            codex_parallel=parse_parallel(get("SPANGLISHER_CODEX_PARALLEL")),
             codex_home=path("CODEX_HOME"),
-            claude_bin=get("GLOSSER_CLAUDE_BIN"),
-            claude_parallel=parse_parallel(get("GLOSSER_CLAUDE_PARALLEL"), "GLOSSER_CLAUDE_PARALLEL", 2),
+            claude_bin=get("SPANGLISHER_CLAUDE_BIN"),
+            claude_parallel=parse_parallel(get("SPANGLISHER_CLAUDE_PARALLEL"), "SPANGLISHER_CLAUDE_PARALLEL", 2),
             hosts=tuple(
-                name.rstrip(".") for part in (get("GLOSSER_HOSTS") or "").split(",")
+                name.rstrip(".") for part in (get("SPANGLISHER_HOSTS") or "").split(",")
                 # urlsplit lowercases, and drops a scheme or port pasted along with the name
                 if (name := urlsplit(part.strip() if "//" in part else f"//{part.strip()}").hostname)
             ),
@@ -105,7 +105,7 @@ class Config:
 
     @property
     def media_roots(self) -> tuple[Path, ...]:
-        """Folders the service may write into: the local side of the path map, and GLOSSER_MEDIA."""
+        """Folders the service may write into: the local side of the path map, and SPANGLISHER_MEDIA."""
         roots = [Path(target) for _, target in self.path_map]
         if self.media_dir:
             roots.append(self.media_dir)
@@ -143,7 +143,7 @@ class Config:
 
     @property
     def llm_path(self) -> Path:
-        """The provider chosen in the web app; it wins over GLOSSER_PROVIDER."""
+        """The provider chosen in the web app; it wins over SPANGLISHER_PROVIDER."""
         return self.data_dir / "llm.json"
 
     @property

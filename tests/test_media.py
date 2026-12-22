@@ -4,16 +4,16 @@ import subprocess
 import pytest
 from static_ffmpeg import run
 
-from glosser.media import NoSubtitleError, find_english_subtitle, find_spanish_subtitle, glossed_path
-from glosser.subs import load
+from spanglisher.media import NoSubtitleError, find_english_subtitle, find_spanish_subtitle, glossed_path
+from spanglisher.subs import load
 
 
 @pytest.fixture(autouse=True, scope="module")
 def binaries():
     ffmpeg, ffprobe = run.get_or_fetch_platform_executables_else_raise()
     with pytest.MonkeyPatch.context() as patch:
-        patch.setenv("GLOSSER_FFMPEG", ffmpeg)
-        patch.setenv("GLOSSER_FFPROBE", ffprobe)
+        patch.setenv("SPANGLISHER_FFMPEG", ffmpeg)
+        patch.setenv("SPANGLISHER_FFPROBE", ffprobe)
         yield
 
 
@@ -23,7 +23,7 @@ def srt(text):
 
 def make_video(path, tracks):
     """Mux a 2 s video with the given (language, title, disposition, text) subtitle tracks."""
-    command = [os.environ["GLOSSER_FFMPEG"], "-nostdin", "-v", "error", "-y",
+    command = [os.environ["SPANGLISHER_FFMPEG"], "-nostdin", "-v", "error", "-y",
                "-f", "lavfi", "-i", "testsrc=duration=2:size=64x64:rate=5"]
     for n, track in enumerate(tracks):
         source = path.parent / f"src{n}.srt"
@@ -86,7 +86,7 @@ def test_image_tracks_need_ocr(tmp_path, monkeypatch):
     video = tmp_path / "a.mkv"
     video.touch()
     streams = [{"index": 2, "codec_name": "hdmv_pgs_subtitle", "tags": {"language": "spa"}}]
-    monkeypatch.setattr("glosser.media._probe", lambda _: streams)
+    monkeypatch.setattr("spanglisher.media._probe", lambda _: streams)
     with pytest.raises(NoSubtitleError, match="OCR"):
         find_spanish_subtitle(video, tmp_path / "work")
 

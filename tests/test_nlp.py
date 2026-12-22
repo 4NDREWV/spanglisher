@@ -4,10 +4,10 @@ from pathlib import Path
 
 import pytest
 
-from glosser.lexicon import FormEntry, Lexicon, Sense
-from glosser.models import Cue, Morph
-from glosser.nlp import Analyzer
-from glosser.subs import load
+from spanglisher.lexicon import FormEntry, Lexicon, Sense
+from spanglisher.models import Cue, Morph
+from spanglisher.nlp import Analyzer
+from spanglisher.subs import load
 
 ROOT = Path(__file__).parent.parent
 DB = ROOT / "data" / "lexicon.sqlite"

@@ -15,11 +15,11 @@ from pathlib import Path
 
 import pytest
 
-from glosser import subs
-from glosser.difficulty import word_difficulty
-from glosser.jobs import AnalysisFailed, AnalysisRequest, SubprocessRunner
-from glosser.lexicon import FormEntry
-from glosser.llm import (
+from spanglisher import subs
+from spanglisher.difficulty import word_difficulty
+from spanglisher.jobs import AnalysisFailed, AnalysisRequest, SubprocessRunner
+from spanglisher.lexicon import FormEntry
+from spanglisher.llm import (
     ClaudeProvider,
     CodexProvider,
     LLMBadOutput,
@@ -31,8 +31,8 @@ from glosser.llm import (
     LLMTransient,
     LLMUnavailable,
 )
-from glosser.models import BundleCue, Cue, EpisodeInfo, Morph, Token, Unit
-from glosser.pipeline import analyze_episode, evolve_glossary, split_windows
+from spanglisher.models import BundleCue, Cue, EpisodeInfo, Morph, Token, Unit
+from spanglisher.pipeline import analyze_episode, evolve_glossary, split_windows
 
 FAKE = Path(__file__).with_name("fake_codex.py")
 INFO = EpisodeInfo(id="ep1", title="Piloto", series="La serie", season=1, episode=1)
@@ -78,13 +78,13 @@ class StubAnalyzer:
 
 @pytest.fixture(autouse=True)
 def stubs(monkeypatch):
-    nlp = types.ModuleType("glosser.nlp")
+    nlp = types.ModuleType("spanglisher.nlp")
     nlp.Analyzer = StubAnalyzer
-    inflect = types.ModuleType("glosser.inflect")
+    inflect = types.ModuleType("spanglisher.inflect")
     inflect.dictionary_gloss = lambda lexicon, unit: f"dict-{unit.lemma}"
     inflect.gloss_matches_form = lambda gloss, unit: not gloss.startswith("misshapen")
-    monkeypatch.setitem(sys.modules, "glosser.nlp", nlp)
-    monkeypatch.setitem(sys.modules, "glosser.inflect", inflect)
+    monkeypatch.setitem(sys.modules, "spanglisher.nlp", nlp)
+    monkeypatch.setitem(sys.modules, "spanglisher.inflect", inflect)
 
 
 def plain_reply(payload: dict) -> dict:
@@ -762,8 +762,8 @@ def test_without_a_provider_everything_comes_from_the_dictionary():
 
 @pytest.fixture
 def codex(tmp_path, monkeypatch):
-    for name in ("FAKE_CODEX_MODE", "FAKE_CODEX_LOG", "FAKE_CODEX_DELAY", "GLOSSER_CODEX_MODEL",
-                 "GLOSSER_CODEX_PARALLEL"):
+    for name in ("FAKE_CODEX_MODE", "FAKE_CODEX_LOG", "FAKE_CODEX_DELAY", "SPANGLISHER_CODEX_MODEL",
+                 "SPANGLISHER_CODEX_PARALLEL"):
         monkeypatch.delenv(name, raising=False)
     return CodexProvider(str(FAKE), codex_home=tmp_path / "home", sleep=lambda _: None)
 
@@ -810,13 +810,13 @@ import sys, types
 from pathlib import Path
 sys.path.insert(0, {str(FAKE.parent.parent)!r})
 from tests import test_pipeline as stubs
-nlp, inflect, lexicon = (types.ModuleType(f"glosser.{{name}}") for name in ("nlp", "inflect", "lexicon"))
+nlp, inflect, lexicon = (types.ModuleType(f"spanglisher.{{name}}") for name in ("nlp", "inflect", "lexicon"))
 nlp.Analyzer = stubs.StubAnalyzer
 inflect.dictionary_gloss = lambda lexicon, unit: ""
 inflect.gloss_matches_form = lambda gloss, unit: True
 lexicon.Lexicon = lambda path: stubs.StubLexicon()
 sys.modules.update({{module.__name__: module for module in (nlp, inflect, lexicon)}})
-from glosser.jobs import analyze_child
+from spanglisher.jobs import analyze_child
 sys.exit(analyze_child(Path(sys.argv[1])))
 """
 
@@ -836,7 +836,7 @@ def living(group: int) -> list[int]:
 def test_a_parallel_analysis_that_ends_early_leaves_no_codex(tmp_path, monkeypatch, how):
     log = tmp_path / "log.jsonl"
     for name, value in (("FAKE_CODEX_MODE", "hang_rest"), ("FAKE_CODEX_LOG", log), ("CODEX_HOME", tmp_path),
-                        ("GLOSSER_CODEX_BIN", FAKE), ("GLOSSER_CODEX_PARALLEL", 3)):
+                        ("SPANGLISHER_CODEX_BIN", FAKE), ("SPANGLISHER_CODEX_PARALLEL", 3)):
         monkeypatch.setenv(name, str(value))
     subtitle = tmp_path / "ep.es.srt"
     subtitle.write_text(subs.to_srt(cues_of(*FOUR_WINDOWS)), encoding="utf-8")
@@ -922,7 +922,7 @@ def test_a_gloss_in_the_other_tense_of_an_ambiguous_form_corrects_the_reading(pe
     lexicon.forms = lambda form: [FormEntry(form, "lanzar", "VERB", morph, False, False)
                                   for morph in (present, past)]
     lexicon.zipf = lexicon.lemma_zipf = lambda *_: 4.0
-    sys.modules["glosser.inflect"].gloss_matches_form = (
+    sys.modules["spanglisher.inflect"].gloss_matches_form = (
         lambda gloss, unit: gloss.endswith("ed") == (unit.morph.tense == "Past"))
     provider = StubProvider(set_unit("1:0-1", gloss="we launched"))
     unit = by_surface(analyze(["lanzamos"], lexicon, provider), "lanzamos")[0]

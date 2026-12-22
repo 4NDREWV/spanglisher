@@ -167,7 +167,7 @@ export function settingsScreen(root: HTMLElement, settings: Settings): () => voi
     h("section", {}, h("h2", {}, "Translation"), panel.element),
     h("section", {}, h("h2", {}, "Jellyfin"), jellyfin.element),
     h("section", {}, h("h2", {}, "Connection"), connection),
-    h("section", {}, h("h2", {}, "Backup"), h("a", { class: "button wide", href: "/api/export", download: "glosser-export.json" }, "Export learner data")),
+    h("section", {}, h("h2", {}, "Backup"), h("a", { class: "button wide", href: "/api/export", download: "spanglisher-export.json" }, "Export learner data")),
   );
   void check();
   return () => {

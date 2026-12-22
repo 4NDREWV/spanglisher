@@ -34,7 +34,7 @@ from .sync import PlaybackMonitor
 
 log = logging.getLogger(__name__)
 
-APP_NAME = "Glosser"  # of the API key that pairing makes
+APP_NAME = "Spanglisher"  # of the API key that pairing makes
 QUICK_CONNECT_S = 10 * 60.0 + 10  # Jellyfin forgets a code after 10 minutes
 _POLL_S = 2.0
 _PAIRING_TIMEOUT_S = 5.0  # of each request while pairing
@@ -254,7 +254,7 @@ class JellyfinSetup:
                 return
             self._end_pairing()
             pairing = _Pairing(url)
-            client = JellyfinClient(url, None, device_id=f"glosser-pairing-{secrets.token_hex(8)}",
+            client = JellyfinClient(url, None, device_id=f"spanglisher-pairing-{secrets.token_hex(8)}",
                                     timeout=_PAIRING_TIMEOUT_S)
             error = secret = None
             try:
@@ -274,7 +274,7 @@ class JellyfinSetup:
             else:
                 pairing.thread = threading.Thread(
                     target=self._wait_for_approval, args=(pairing, client, secret),
-                    name="glosser-jellyfin-pairing", daemon=True)
+                    name="spanglisher-jellyfin-pairing", daemon=True)
                 pairing.thread.start()
             with self._pairing_lock:
                 self._pairing = pairing
@@ -341,14 +341,14 @@ class JellyfinSetup:
         session = JellyfinClient(pairing.url, token, timeout=_PAIRING_TIMEOUT_S)
         try:
             if not admin:
-                return (f"{name or 'That user'} is not a Jellyfin administrator, which Glosser needs. Approve "
+                return (f"{name or 'That user'} is not a Jellyfin administrator, which Spanglisher needs. Approve "
                         "the code while signed in as an administrator, or paste an API key.")
             if pairing.cancelled.is_set():
                 return None
             try:
                 key = session.create_api_key(APP_NAME)
             except JellyfinAuthError:
-                return "Jellyfin refused to make an API key for Glosser. Paste one instead (Dashboard > API Keys)."
+                return "Jellyfin refused to make an API key for Spanglisher. Paste one instead (Dashboard > API Keys)."
             used = False
             try:
                 with self._changes:

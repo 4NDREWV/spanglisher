@@ -10,15 +10,15 @@ from pathlib import Path
 import httpx
 import pytest
 
-from glosser import subs
-from glosser.config import Config
+from spanglisher import subs
+from spanglisher.config import Config
 from tests.fake_jellyfin import FakeJellyfin, scan, serve
 
 ROOT = Path(__file__).parent.parent
 LEXICON = ROOT / "data" / "lexicon.sqlite"
 FIXTURES = Path(__file__).parent / "fixtures"
 
-pytestmark = pytest.mark.skipif(not LEXICON.exists(), reason="run `glosser build-lexicon` first")
+pytestmark = pytest.mark.skipif(not LEXICON.exists(), reason="run `spanglisher build-lexicon` first")
 
 
 @pytest.fixture(scope="module")
@@ -48,11 +48,11 @@ def wait_for(check, timeout=60):
 
 
 def test_quiz_on_episode_one_changes_episode_two(tmp_path, monkeypatch, ffmpeg):
-    from glosser.service import create_app
+    from spanglisher.service import create_app
 
-    monkeypatch.setenv("GLOSSER_FFMPEG", ffmpeg[0])
-    monkeypatch.setenv("GLOSSER_FFPROBE", ffmpeg[1])
-    monkeypatch.setenv("GLOSSER_CODEX_BIN", str(ROOT / "tests" / "fake_codex.py"))
+    monkeypatch.setenv("SPANGLISHER_FFMPEG", ffmpeg[0])
+    monkeypatch.setenv("SPANGLISHER_FFPROBE", ffmpeg[1])
+    monkeypatch.setenv("SPANGLISHER_CODEX_BIN", str(ROOT / "tests" / "fake_codex.py"))
     monkeypatch.setenv("CODEX_HOME", str(tmp_path / "codex"))
     media, data = tmp_path / "media", tmp_path / "data"
     data.mkdir()

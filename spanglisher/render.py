@@ -5,7 +5,7 @@ from __future__ import annotations
 import re
 from collections import defaultdict
 
-from glosser.models import Bundle, BundleCue, Cue, GlossChoice, Unit
+from spanglisher.models import Bundle, BundleCue, Cue, GlossChoice, Unit
 
 LINE_WIDTH = 42
 # A speaker dash starts a new line that must not merge with the one before. "-5" is a number.
@@ -39,7 +39,7 @@ def _insert_at(cue: BundleCue, unit: Unit) -> int | None:
 
 
 def _rewrap(text: str) -> str:
-    from glosser import subs
+    from spanglisher import subs
 
     speakers: list[list[str]] = []
     for line in text.split("\n"):
@@ -75,7 +75,7 @@ def gloss_text(cue: BundleCue, picks: list[tuple[Unit, GlossChoice]]) -> str:
 
 
 def render_srt(bundle: Bundle, choices: dict[str, GlossChoice]) -> str:
-    from glosser import subs
+    from spanglisher import subs
 
     picks: dict[int, list[tuple[Unit, GlossChoice]]] = defaultdict(list)
     for unit in bundle.units:

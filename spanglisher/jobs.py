@@ -1,6 +1,6 @@
 """Background work: analyze episodes one at a time, and write glossed subtitles.
 
-The analysis runs in a short-lived child process (`python -m glosser.cli _analyze`), so the memory spaCy
+The analysis runs in a short-lived child process (`python -m spanglisher.cli _analyze`), so the memory spaCy
 needs is given back and the always-on server never imports it. Job states are saved to disk, so a restart
 resumes the queue. Modules that do the language work are imported only when used.
 """
@@ -37,7 +37,7 @@ from .models import Bundle, EpisodeInfo
 log = logging.getLogger(__name__)
 
 LOGIN_INSTRUCTION = "Then analyze the episode again."  # the reason before it says how to sign in
-EVENT_PREFIX = "@@glosser "
+EVENT_PREFIX = "@@spanglisher "
 MAX_RETRY_S = 6 * 3600.0
 MAX_DATED_S = 8 * 86400.0  # a reset with a date is waited for in one go; the weekly limit is 7 days
 POLL_S = 60.0  # waits stop during suspend and miss clock changes, so look at the time of day again
@@ -51,8 +51,8 @@ _SAFE_ID = re.compile(r"[A-Za-z0-9_-]{1,128}")
 
 
 def module(name: str):
-    """A glosser module, imported on first use (several need spaCy or are slow to load)."""
-    return importlib.import_module(f"glosser.{name}")
+    """A spanglisher module, imported on first use (several need spaCy or are slow to load)."""
+    return importlib.import_module(f"spanglisher.{name}")
 
 
 def write_atomic(path: Path, text: str, *, mkdir: bool = False, mode: int = 0o644) -> None:
@@ -60,7 +60,7 @@ def write_atomic(path: Path, text: str, *, mkdir: bool = False, mode: int = 0o64
     `mode` says otherwise."""
     if mkdir:
         path.parent.mkdir(parents=True, exist_ok=True)
-    handle, temporary = tempfile.mkstemp(dir=path.parent, prefix=".glosser-", suffix=".tmp")
+    handle, temporary = tempfile.mkstemp(dir=path.parent, prefix=".spanglisher-", suffix=".tmp")
     try:
         with os.fdopen(handle, "w", encoding="utf-8", newline="") as file:
             file.write(text)
@@ -221,7 +221,7 @@ def stored_choice(config: Config) -> str | None:
 
 
 def provider_choice(config: Config) -> str:
-    """What the web app chose, else GLOSSER_PROVIDER."""
+    """What the web app chose, else SPANGLISHER_PROVIDER."""
     return stored_choice(config) or config.provider
 
 
@@ -373,7 +373,7 @@ def _signal_group(process: subprocess.Popen, number: int) -> None:
 
 class SubprocessRunner:
     def __init__(self, command: Sequence[str] | None = None, *, timeout_s: float = 4 * 3600):
-        self.command = list(command or [sys.executable, "-m", "glosser.cli", "_analyze"])
+        self.command = list(command or [sys.executable, "-m", "spanglisher.cli", "_analyze"])
         self.timeout_s = timeout_s
         self._process: subprocess.Popen | None = None
 
@@ -462,7 +462,7 @@ class LexiconBuilder:
 
     def __init__(self, path: Path, command: Sequence[str] | None = None, *, retry_s: float = 600.0):
         self.path = path
-        self.command = list(command or [sys.executable, "-m", "glosser.cli", "_build-lexicon"])
+        self.command = list(command or [sys.executable, "-m", "spanglisher.cli", "_build-lexicon"])
         self.retry_s = retry_s
         self._state: tuple[str, str | None] = ("missing", None)
         self._stop = threading.Event()
@@ -472,7 +472,7 @@ class LexiconBuilder:
         if self._thread or self.path.is_file():
             return
         self._state = ("building", None)
-        self._thread = threading.Thread(target=self._work, name="glosser-lexicon", daemon=True)
+        self._thread = threading.Thread(target=self._work, name="spanglisher-lexicon", daemon=True)
         self._thread.start()
 
     def state(self) -> tuple[str, str | None]:
@@ -554,7 +554,7 @@ class Publisher:
                     return []
             else:
                 real = os.path.realpath(target.parent)  # symlinks may lead out of the media folders
-                problem = f"{real} is not in a media folder (GLOSSER_PATH_MAP, GLOSSER_MEDIA)"
+                problem = f"{real} is not in a media folder (SPANGLISHER_PATH_MAP, SPANGLISHER_MEDIA)"
             fallback = self.out_dir / episode.id / target.name
             write_atomic(fallback, text, mkdir=True)
             return [f"The glossed subtitle is in {fallback}, not beside the video: {problem}"]
@@ -691,7 +691,7 @@ class Jobs:
             if self._thread:
                 return
             self._stopping = False
-            self._thread = threading.Thread(target=self._work, name="glosser-jobs", daemon=True)
+            self._thread = threading.Thread(target=self._work, name="spanglisher-jobs", daemon=True)
             self._thread.start()
 
     def stop(self) -> None:
@@ -757,7 +757,7 @@ class Jobs:
             raise AnalysisFailed(
                 "no_video",
                 f"The video is not at {video} (the library calls it {episode.source_path}). "
-                "Check MEDIA_DIR (or GLOSSER_PATH_MAP) and the volume mounts.",
+                "Check MEDIA_DIR (or SPANGLISHER_PATH_MAP) and the volume mounts.",
             )
         return AnalysisRequest(
             episode=episode.info(),

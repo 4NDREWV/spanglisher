@@ -1,4 +1,4 @@
-"""The `glosser` command. Heavy modules are imported by the commands that need them."""
+"""The `spanglisher` command. Heavy modules are imported by the commands that need them."""
 
 from __future__ import annotations
 
@@ -30,7 +30,7 @@ _SPACY_CHECK = (
 
 
 def build_parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(prog="glosser", description="Gloss hard words in Spanish subtitles")
+    parser = argparse.ArgumentParser(prog="spanglisher", description="Gloss hard words in Spanish subtitles")
     commands = parser.add_subparsers(dest="command", required=True, metavar="command")
 
     build = commands.add_parser("build-lexicon", help="build the dictionary from Wiktionary and word counts")
@@ -44,7 +44,7 @@ def build_parser() -> argparse.ArgumentParser:
     gloss.add_argument("--level", choices=LEVELS, help="default: A2")
     gloss.add_argument("--help-amount", choices=("less", "default", "more"), help="default: default")
     gloss.add_argument("--provider", choices=PROVIDERS,
-                       help="default: the choice made in the web app, else GLOSSER_PROVIDER or auto")
+                       help="default: the choice made in the web app, else SPANGLISHER_PROVIDER or auto")
     gloss.add_argument("--english", type=Path, help="English subtitle, used as translation context")
     gloss.add_argument("--bundle", type=Path, help="also write the episode bundle as JSON")
     gloss.add_argument("--title", help="show or episode title, told to the LLM")
@@ -75,7 +75,7 @@ def main(argv: list[str] | None = None) -> int:
     try:
         config = Config.from_env()
     except ValueError as error:
-        print(f"glosser: {error}", file=sys.stderr)
+        print(f"spanglisher: {error}", file=sys.stderr)
         return 2
     command = {"build-lexicon": _build_lexicon, "gloss": _gloss, "serve": _serve, "doctor": _doctor}
     return command[args.command](args, config)
@@ -114,7 +114,7 @@ def _gloss(args: argparse.Namespace, config: Config) -> int:
         hint = " Then run the same command again." if failure.kind == "not_logged_in" else ""
         if failure.kind in ("rate_limited", "unavailable"):
             hint = " Run the same command later; finished parts are not asked for again."
-        print(f"glosser: {failure.message}{hint}", file=sys.stderr)
+        print(f"spanglisher: {failure.message}{hint}", file=sys.stderr)
         return 1
 
 
@@ -129,13 +129,13 @@ def _gloss_file(args: argparse.Namespace, config: Config) -> int:
         raise FileNotFoundError(f"No such file: {args.input}")
     for original in (source, args.english):
         if original and args.output.resolve() == original.resolve():
-            print("glosser: the output would overwrite an original; choose another name", file=sys.stderr)
+            print("spanglisher: the output would overwrite an original; choose another name", file=sys.stderr)
             return 2
     is_subtitle = source.suffix.lower() in SUBTITLE_SUFFIXES
     target = args.output.resolve()
     sidecar = target.parent == source.parent and target.name.startswith(f"{source.stem}.")
     if not is_subtitle and sidecar and target.exists() and ".glossed." not in target.name.lower():
-        print("glosser: the output would overwrite a subtitle that belongs to the video", file=sys.stderr)
+        print("spanglisher: the output would overwrite a subtitle that belongs to the video", file=sys.stderr)
         return 2
     name = split_language(source.stem)[0] if is_subtitle else source.stem
     title, series, season, episode = parse_name(name, source.parts[:-1][-2:])
@@ -160,7 +160,7 @@ def _gloss_file(args: argparse.Namespace, config: Config) -> int:
 
     bundle = run_analysis(request, progress)
     lexicon = module("lexicon").Lexicon(config.lexicon_path)
-    with tempfile.TemporaryDirectory(prefix="glosser-learner-") as scratch:
+    with tempfile.TemporaryDirectory(prefix="spanglisher-learner-") as scratch:
         if args.use_learner:
             learner = module("learner").Learner(config.learner_path, lexicon)
             if args.level or args.help_amount:
@@ -226,7 +226,7 @@ def _fail(name: str, detail: str, hint: str) -> Check:
 
 def _run(command: list[str], timeout: float) -> tuple[int, str]:
     """(exit code, last line of output). Runs in an empty folder: codex reads AGENTS.md from its parents."""
-    with tempfile.TemporaryDirectory(prefix="glosser-doctor-") as empty:
+    with tempfile.TemporaryDirectory(prefix="spanglisher-doctor-") as empty:
         try:
             done = subprocess.run(
                 command, check=False, cwd=empty, capture_output=True, text=True, errors="replace",
@@ -243,7 +243,7 @@ def check_platform(config: Config) -> list[Check]:
 
 
 def check_data(config: Config) -> list[Check]:
-    hint = "set GLOSSER_DATA to a folder this user can write (check user: in compose.yaml)"
+    hint = "set SPANGLISHER_DATA to a folder this user can write (check user: in compose.yaml)"
     try:
         config.data_dir.mkdir(parents=True, exist_ok=True)
         with tempfile.TemporaryFile(dir=config.data_dir):
@@ -254,7 +254,7 @@ def check_data(config: Config) -> list[Check]:
 
 
 def check_lexicon(config: Config) -> list[Check]:
-    hint = "`serve` builds it by itself; or run `glosser build-lexicon` (downloads about 120 MB once)"
+    hint = "`serve` builds it by itself; or run `spanglisher build-lexicon` (downloads about 120 MB once)"
     if not config.lexicon_path.is_file():
         return [_fail("lexicon", f"missing at {config.lexicon_path}", hint)]
     try:
@@ -282,7 +282,7 @@ def check_spacy(config: Config) -> list[Check]:
 
 def check_ffmpeg(config: Config) -> list[Check]:
     checks = []
-    for tool, variable in (("ffmpeg", "GLOSSER_FFMPEG"), ("ffprobe", "GLOSSER_FFPROBE")):
+    for tool, variable in (("ffmpeg", "SPANGLISHER_FFMPEG"), ("ffprobe", "SPANGLISHER_FFPROBE")):
         binary = os.environ.get(variable) or tool
         code, output = _run([binary, "-version"], 30) if shutil.which(binary) else (1, "not found")
         if code != 0:
@@ -370,7 +370,7 @@ def check_jellyfin(config: Config) -> list[Check]:
             f"{len(missing)} of {len(sample)} videos are not where expected, "
             f"e.g. {missing[0].source_path} > {missing[0].video_path}"
         )
-        hint = "check MEDIA_DIR, or set JELLYFIN_MEDIA_PATH (GLOSSER_PATH_MAP) to Jellyfin's name for it"
+        hint = "check MEDIA_DIR, or set JELLYFIN_MEDIA_PATH (SPANGLISHER_PATH_MAP) to Jellyfin's name for it"
         check = _fail if len(missing) == len(sample) else _warn
         checks.append(check("video paths", detail, hint))
     return checks
@@ -378,7 +378,7 @@ def check_jellyfin(config: Config) -> list[Check]:
 
 def check_media(config: Config) -> list[Check]:
     if not config.media_roots:
-        need = "GLOSSER_PATH_MAP or GLOSSER_MEDIA" if config.jellyfin_configured else "GLOSSER_MEDIA"
+        need = "SPANGLISHER_PATH_MAP or SPANGLISHER_MEDIA" if config.jellyfin_configured else "SPANGLISHER_MEDIA"
         detail = "none set, so no subtitle can be put beside a video"
         return [_fail("media folder", detail, f"set {need} (JELLYFIN_URL uses a path map)")]
     checks = []

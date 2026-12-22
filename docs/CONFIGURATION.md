@@ -21,33 +21,33 @@ and so does choosing another user there. **Disconnect** on the page returns to t
 | `JELLYFIN_API_KEY` | | From Jellyfin: Dashboard > API Keys |
 | `JELLYFIN_URL` | `http://localhost:8096` | Where Jellyfin runs. The container uses the server's own network. |
 | `JELLYFIN_USER` | the first user | Whose playback and watched episodes to follow |
-| `GLOSSER_PORT` | `8080` | Port of the web app. Change it if another program uses 8080. |
-| `GLOSSER_HOSTS` | | Extra host names for the web app, separated by commas. IP addresses and names such as `server`, `*.local` and `*.lan` always work. |
+| `SPANGLISHER_PORT` | `8080` | Port of the web app. Change it if another program uses 8080. |
+| `SPANGLISHER_HOSTS` | | Extra host names for the web app, separated by commas. IP addresses and names such as `server`, `*.local` and `*.lan` always work. |
 | `TZ` | `UTC` | Your time zone, such as `Europe/Madrid` |
 
 ## Translation engines
 
 | Variable | Default | Meaning |
 | --- | --- | --- |
-| `GLOSSER_PROVIDER` | `auto` | Engine until you choose one in Settings: `auto`, `codex`, `claude` or `dictionary` |
-| `GLOSSER_CODEX_MODEL` | `gpt-6.2-sol` | `default` lets Codex choose. `gpt-6-luna` is a little faster, but it missed more idioms in a small test. |
-| `GLOSSER_CODEX_EFFORT` | `low` | Reasoning effort |
-| `GLOSSER_CODEX_PARALLEL` | `4` | Parts of an episode sent at once, 1 to 8. Each uses about 125 MB of memory. |
-| `GLOSSER_CLAUDE_MODEL` | `sonnet` | Model name or alias |
-| `GLOSSER_CLAUDE_EFFORT` | `low` | Reasoning effort |
-| `GLOSSER_CLAUDE_PARALLEL` | `2` | As above, 1 to 8 |
+| `SPANGLISHER_PROVIDER` | `auto` | Engine until you choose one in Settings: `auto`, `codex`, `claude` or `dictionary` |
+| `SPANGLISHER_CODEX_MODEL` | `gpt-6.2-sol` | `default` lets Codex choose. `gpt-6-luna` is a little faster, but it missed more idioms in a small test. |
+| `SPANGLISHER_CODEX_EFFORT` | `low` | Reasoning effort |
+| `SPANGLISHER_CODEX_PARALLEL` | `4` | Parts of an episode sent at once, 1 to 8. Each uses about 125 MB of memory. |
+| `SPANGLISHER_CLAUDE_MODEL` | `sonnet` | Model name or alias |
+| `SPANGLISHER_CLAUDE_EFFORT` | `low` | Reasoning effort |
+| `SPANGLISHER_CLAUDE_PARALLEL` | `2` | As above, 1 to 8 |
 
 ## Build and container
 
 | Variable | Default | Meaning |
 | --- | --- | --- |
 | `WITH_CLAUDE` | `0` | `1` adds the `claude` program to the image. Needs `docker compose up -d --build`. |
-| `GLOSSER_SOURCE` | this repository | Where the image is built from. `.` means the folder of `compose.yaml`. |
-| `GLOSSER_MEM_LIMIT` | `1200m` | Memory limit of the container |
+| `SPANGLISHER_SOURCE` | this repository | Where the image is built from. `.` means the folder of `compose.yaml`. |
+| `SPANGLISHER_MEM_LIMIT` | `1200m` | Memory limit of the container |
 
 ## Where things are
 
-The `glosser-data` volume is `/data` in the container.
+The `spanglisher-data` volume is `/data` in the container.
 
 | Path | Content |
 | --- | --- |

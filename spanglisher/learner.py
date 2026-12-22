@@ -17,8 +17,8 @@ from datetime import date, datetime
 from pathlib import Path
 from typing import Literal
 
-from glosser.lexicon import LexiconMissing
-from glosser.models import Settings, Unit
+from spanglisher.lexicon import LexiconMissing
+from spanglisher.models import Settings, Unit
 
 SCHEMA_VERSION = 1
 SCALE = 0.3

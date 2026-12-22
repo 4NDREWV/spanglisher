@@ -1,4 +1,4 @@
-"""CodexProvider against tests/fake_codex.py. Set GLOSSER_REAL_CODEX to a codex binary to check the flags."""
+"""CodexProvider against tests/fake_codex.py. Set SPANGLISHER_REAL_CODEX to a codex binary to check the flags."""
 
 from __future__ import annotations
 
@@ -16,9 +16,9 @@ from pathlib import Path
 
 import pytest
 
-from glosser import llm
-from glosser.config import Config
-from glosser.llm import (
+from spanglisher import llm
+from spanglisher.config import Config
+from spanglisher.llm import (
     CodexProvider,
     LLMBadOutput,
     LLMError,
@@ -27,7 +27,7 @@ from glosser.llm import (
     LLMTimeout,
     LLMTransient,
 )
-from glosser.prompts import WINDOW_SCHEMA, window_prompt
+from spanglisher.prompts import WINDOW_SCHEMA, window_prompt
 
 FAKE = Path(__file__).with_name("fake_codex.py")
 PAYLOAD = {
@@ -57,8 +57,8 @@ class Fake:
 
 @pytest.fixture
 def fake(tmp_path, monkeypatch) -> Fake:
-    for name in ("FAKE_CODEX_MODE", "FAKE_CODEX_DELAY", "GLOSSER_CODEX_MODEL", "GLOSSER_CODEX_EFFORT",
-                 "GLOSSER_CODEX_PARALLEL"):
+    for name in ("FAKE_CODEX_MODE", "FAKE_CODEX_DELAY", "SPANGLISHER_CODEX_MODEL", "SPANGLISHER_CODEX_EFFORT",
+                 "SPANGLISHER_CODEX_PARALLEL"):
         monkeypatch.delenv(name, raising=False)
     state = Fake(tmp_path)
     monkeypatch.setenv("FAKE_CODEX_LOG", str(state.log))
@@ -164,7 +164,7 @@ def _ask_from_another_process(fake, monkeypatch, tmp_path, setup: str = "") -> t
     pidfile = tmp_path / "grandchild"
     monkeypatch.setenv("FAKE_CODEX_MODE", "hang")
     monkeypatch.setenv("FAKE_CODEX_PIDFILE", str(pidfile))
-    code = (f"from glosser import llm; {setup}"
+    code = (f"from spanglisher import llm; {setup}"
             f"llm.CodexProvider({str(FAKE)!r}, codex_home={str(fake.home)!r}).complete('ask', {{}})")
     caller = subprocess.Popen([sys.executable, "-c", code], cwd=FAKE.parent.parent)
     deadline = time.monotonic() + 20
@@ -183,7 +183,7 @@ def _wait_until_gone(pid: int) -> None:
 
 def _can_lock(home: Path) -> bool:
     """Whether the first place, the one a single call takes, is free."""
-    with (home / "glosser-0.lock").open("a") as handle:
+    with (home / "spanglisher-0.lock").open("a") as handle:
         try:
             fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
         except BlockingIOError:
@@ -302,9 +302,9 @@ def test_calls_sharing_a_codex_home_never_exceed_the_limit(fake, monkeypatch, pa
 def test_waits_for_locks_held_by_another_process(fake):
     fake.home.mkdir()
     thread = threading.Thread(target=fake.provider(parallel=2).complete, args=(PROMPT, WINDOW_SCHEMA))
-    with (fake.home / "glosser-0.lock").open("a") as first:
+    with (fake.home / "spanglisher-0.lock").open("a") as first:
         fcntl.flock(first, fcntl.LOCK_EX)  # a second open file conflicts just like a second process
-        with (fake.home / "glosser-1.lock").open("a") as second:
+        with (fake.home / "spanglisher-1.lock").open("a") as second:
             fcntl.flock(second, fcntl.LOCK_EX)
             thread.start()
             time.sleep(0.8)
@@ -331,7 +331,7 @@ def test_a_stopped_provider_starts_no_run(fake, kill):
             provider.complete(PROMPT, WINDOW_SCHEMA)
         raised.append(error.value)
 
-    with (fake.home / "glosser-0.lock").open("a") as holder:
+    with (fake.home / "spanglisher-0.lock").open("a") as holder:
         fcntl.flock(holder, fcntl.LOCK_EX)
         thread = threading.Thread(target=ask)
         thread.start()
@@ -380,7 +380,7 @@ def _models(fake) -> list[str | None]:
 ])
 def test_the_model_comes_from_the_environment(fake, monkeypatch, value, model):
     if value is not None:
-        monkeypatch.setenv("GLOSSER_CODEX_MODEL", value)
+        monkeypatch.setenv("SPANGLISHER_CODEX_MODEL", value)
     provider = fake.provider()
 
     provider.complete(PROMPT, WINDOW_SCHEMA)
@@ -417,8 +417,8 @@ def test_only_a_rejected_model_is_taken_as_one(message, rejected):
 
 @pytest.mark.parametrize(("value", "parallel"), [(None, 4), ("", 4), ("1", 1), (" 8 ", 8)])
 def test_parallel_comes_from_the_environment(monkeypatch, value, parallel):
-    env = {} if value is None else {"GLOSSER_CODEX_PARALLEL": value}
-    monkeypatch.delenv("GLOSSER_CODEX_PARALLEL", raising=False)
+    env = {} if value is None else {"SPANGLISHER_CODEX_PARALLEL": value}
+    monkeypatch.delenv("SPANGLISHER_CODEX_PARALLEL", raising=False)
     for name, text in env.items():
         monkeypatch.setenv(name, text)
 
@@ -427,10 +427,10 @@ def test_parallel_comes_from_the_environment(monkeypatch, value, parallel):
 
 @pytest.mark.parametrize("value", ["0", "9", "-1", "2.5", "four", "04"])
 def test_a_bad_parallel_setting_is_named(monkeypatch, value):
-    monkeypatch.setenv("GLOSSER_CODEX_PARALLEL", value)
+    monkeypatch.setenv("SPANGLISHER_CODEX_PARALLEL", value)
 
-    for make in (CodexProvider, lambda: Config.from_env({"GLOSSER_CODEX_PARALLEL": value})):
-        with pytest.raises(ValueError, match="GLOSSER_CODEX_PARALLEL must be a number from 1 to 8"):
+    for make in (CodexProvider, lambda: Config.from_env({"SPANGLISHER_CODEX_PARALLEL": value})):
+        with pytest.raises(ValueError, match="SPANGLISHER_CODEX_PARALLEL must be a number from 1 to 8"):
             make()
 
 
@@ -497,10 +497,10 @@ def test_dialogue_stays_inside_the_json_on_the_last_line():
     assert prompt.index("cue 1 is missing") < prompt.index("INPUT:\n")
 
 
-@pytest.mark.skipif(not os.environ.get("GLOSSER_REAL_CODEX"), reason="needs a real codex binary")
+@pytest.mark.skipif(not os.environ.get("SPANGLISHER_REAL_CODEX"), reason="needs a real codex binary")
 def test_real_codex_accepts_the_arguments(tmp_path):
     """Logged out, so nothing is spent: a bad flag would give a different error than this."""
-    provider = CodexProvider(os.environ["GLOSSER_REAL_CODEX"], model="gpt-test", codex_home=tmp_path,
+    provider = CodexProvider(os.environ["SPANGLISHER_REAL_CODEX"], model="gpt-test", codex_home=tmp_path,
                              timeout=30, backoff=())
 
     with pytest.raises(LLMNotLoggedIn, match="Not logged in"):

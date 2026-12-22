@@ -21,10 +21,10 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
-from glosser import jobs as jobs_module
-from glosser import llm
-from glosser.config import Config, parse_path_map
-from glosser.jobs import (
+from spanglisher import jobs as jobs_module
+from spanglisher import llm
+from spanglisher.config import Config, parse_path_map
+from spanglisher.jobs import (
     AnalysisFailed,
     AnalysisRequest,
     Debouncer,
@@ -33,10 +33,10 @@ from glosser.jobs import (
     retry_after_seconds,
     run_analysis,
 )
-from glosser.lexicon import Sense
-from glosser.llm import LLMError, LLMNotLoggedIn, LLMRateLimited, LLMUnavailable
-from glosser.models import AnalysisInfo, Bundle, BundleCue, EpisodeInfo, Morph, Token, Unit
-from glosser.service import create_app, describe_verb
+from spanglisher.lexicon import Sense
+from spanglisher.llm import LLMError, LLMNotLoggedIn, LLMRateLimited, LLMUnavailable
+from spanglisher.models import AnalysisInfo, Bundle, BundleCue, EpisodeInfo, Morph, Token, Unit
+from spanglisher.service import create_app, describe_verb
 from tests.fake_jellyfin import FakeJellyfin, fake_id, make_item, serve
 
 
@@ -399,7 +399,7 @@ def test_requests_from_other_sites_are_refused(client):
 
 @pytest.mark.parametrize("host", [
     "192.168.1.20:8080", "[::1]:8080", "[fd00::7]", "localhost:8080", "nas", "Media.Local.", "box.lan:80",
-    "tv.home.arpa", "glosser.internal", "TV.example.com:443",
+    "tv.home.arpa", "spanglisher.internal", "TV.example.com:443",
 ])
 def test_names_of_the_home_network_are_accepted(tmp_path, media, runner, host):
     config = Config(data_dir=tmp_path / "data", media_dir=media, hosts=("tv.example.com",))
@@ -418,14 +418,14 @@ def test_a_domain_pointed_at_the_server_is_refused(client, host):
         client.get("/", headers=headers),
         client.put("/api/settings", json={"help": "less"}, headers=headers),
     ):
-        assert response.status_code == 403 and "GLOSSER_HOSTS" in response.json()["detail"]
+        assert response.status_code == 403 and "SPANGLISHER_HOSTS" in response.json()["detail"]
     assert client.get("/api/settings").json()["help"] == "default"
 
 
 def test_extra_host_names_come_from_the_environment():
-    env = {"GLOSSER_HOSTS": " TV.example.com:8080, https://other.example.org/ ,,"}
+    env = {"SPANGLISHER_HOSTS": " TV.example.com:8080, https://other.example.org/ ,,"}
     assert Config.from_env(env).hosts == ("tv.example.com", "other.example.org")
-    assert Config.from_env({"GLOSSER_HOSTS": ""}).hosts == ()
+    assert Config.from_env({"SPANGLISHER_HOSTS": ""}).hosts == ()
 
 
 def test_missing_web_client_gets_a_helpful_page(client):
@@ -463,7 +463,7 @@ def test_without_a_lexicon_the_service_says_so(tmp_path, media):
     with TestClient(app) as client:
         health = client.get("/api/health").json()
         assert (health["ok"], health["lexicon"]) == (False, False)
-        assert health["codex"] == {"available": False, "reason": "GLOSSER_PROVIDER is set to dictionary"}
+        assert health["codex"] == {"available": False, "reason": "SPANGLISHER_PROVIDER is set to dictionary"}
         assert [e["status"] for e in client.get("/api/episodes").json()] == ["new", "new"]
         assert client.get("/api/settings").status_code == 200  # they do not need it
         placement = client.get("/api/placement")
@@ -472,11 +472,11 @@ def test_without_a_lexicon_the_service_says_so(tmp_path, media):
 
 def test_the_service_runs_without_importing_spacy(tmp_path):
     code = (
-        "import sys; from pathlib import Path; from glosser.config import Config; "
-        "from glosser.service import create_app; "
+        "import sys; from pathlib import Path; from spanglisher.config import Config; "
+        "from spanglisher.service import create_app; "
         f"create_app(Config(data_dir=Path({str(tmp_path)!r}))); "
         # what a quiz loads later
-        "import glosser.quiz, glosser.inflect, glosser.pipeline; from lemminflect import getInflection; "
+        "import spanglisher.quiz, spanglisher.inflect, spanglisher.pipeline; from lemminflect import getInflection; "
         "print(getInflection('come', 'VBD')[0], 'spacy' in sys.modules)"
     )
     done = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, timeout=30, check=True)
@@ -647,7 +647,7 @@ def test_a_missing_video_says_where_it_was_looked_for(tmp_path, runner, media):
         (media / "Show" / "Show.S01E01.mkv").unlink()
         analyze(client, episode)
         failed = services(client).jobs.state(episode["id"])
-        assert failed.status == "error" and "GLOSSER_PATH_MAP" in failed.error and not runner.requests
+        assert failed.status == "error" and "SPANGLISHER_PATH_MAP" in failed.error and not runner.requests
 
 
 def test_an_interrupted_analysis_resumes_after_a_restart(tmp_path, media, runner):
@@ -823,7 +823,7 @@ def test_a_video_outside_the_media_folders_is_not_written_beside(tv, jellyfin, t
     assert not (tmp_path / "other" / "Film.Glossed.es.srt").exists() and jellyfin.refreshed == []
     assert (services(tv).config.out_dir / film["id"] / "Film.Glossed.es.srt").is_file()
     warnings = tv.get(f"/api/episodes/{film['id']}/view").json()["analysis"]["warnings"]
-    assert any("GLOSSER_PATH_MAP" in w for w in warnings)
+    assert any("SPANGLISHER_PATH_MAP" in w for w in warnings)
 
 
 def test_rerender_skips_watched_and_playing_episodes(tv, jellyfin, tmp_path):
@@ -917,12 +917,12 @@ class Provider:
 
 
 def stub_modules(monkeypatch, provider, analyze, claude=None):
-    llm = types.ModuleType("glosser.llm")
+    llm = types.ModuleType("spanglisher.llm")
     llm.CodexProvider = lambda: provider
     llm.ClaudeProvider = lambda: claude or Provider(False, "claude", installed=False)
-    pipeline = types.ModuleType("glosser.pipeline")
+    pipeline = types.ModuleType("spanglisher.pipeline")
     pipeline.analyze_episode = analyze
-    lexicon = types.ModuleType("glosser.lexicon")
+    lexicon = types.ModuleType("spanglisher.lexicon")
     lexicon.Lexicon = StubLexicon
     for stub in (llm, pipeline, lexicon):
         monkeypatch.setitem(sys.modules, stub.__name__, stub)
@@ -1020,19 +1020,19 @@ def test_a_rejected_codex_login_hands_over_to_claude(tmp_path, monkeypatch):
 CHILD = """
 import sys, types
 from pathlib import Path
-import glosser.llm
-from glosser.models import AnalysisInfo, Bundle, BundleCue
+import spanglisher.llm
+from spanglisher.models import AnalysisInfo, Bundle, BundleCue
 
 def analyze_episode(cues, info, lexicon, provider, *, progress, **options):
     if info.title == "limited":
-        raise glosser.llm.LLMRateLimited("usage limit", reset_hint="in 2 hours")
+        raise spanglisher.llm.LLMRateLimited("usage limit", reset_hint="in 2 hours")
     if info.title == "dated":
         from datetime import datetime, timedelta
         reset = datetime.now() + timedelta(days=2)
         hint = f"at {reset:%b} {reset.day}th, {reset.year} {reset:%I:%M %p}"
-        raise glosser.llm.LLMRateLimited("usage limit", reset_hint=hint)
+        raise spanglisher.llm.LLMRateLimited("usage limit", reset_hint=hint)
     if info.title == "outage":
-        error = glosser.llm.LLMUnavailable("no answer")
+        error = spanglisher.llm.LLMUnavailable("no answer")
         error.completed_windows, error.windows_total = [{}, {}], 5
         raise error
     if info.title == "killed":
@@ -1047,12 +1047,12 @@ def analyze_episode(cues, info, lexicon, provider, *, progress, **options):
     return Bundle(episode=info, analysis=AnalysisInfo(provider="dictionary", created_at="now"),
                   cues=lines, units=[])
 
-pipeline = types.ModuleType("glosser.pipeline")
+pipeline = types.ModuleType("spanglisher.pipeline")
 pipeline.analyze_episode = analyze_episode
-lexicon = types.ModuleType("glosser.lexicon")
+lexicon = types.ModuleType("spanglisher.lexicon")
 lexicon.Lexicon = lambda path: None
-sys.modules.update({"glosser.pipeline": pipeline, "glosser.lexicon": lexicon})
-from glosser.jobs import analyze_child
+sys.modules.update({"spanglisher.pipeline": pipeline, "spanglisher.lexicon": lexicon})
+from spanglisher.jobs import analyze_child
 sys.exit(analyze_child(Path(sys.argv[1])))
 """
 
